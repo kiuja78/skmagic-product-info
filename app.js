@@ -44,11 +44,12 @@ function subtype(p){
   const t=`${p.title||''} ${p.spec||''} ${p.features||''}`;
   if(p.category==='정수기'){if(t.includes('얼음물')||t.includes('얼음정수기')||p.model==='WPU-IC110F')return'얼음';if(t.includes('초소형'))return'초소형';if(t.includes('직수'))return'직수형';if(t.includes('스탠드')||t.includes('그랜드'))return'스탠드형';return'일반형'}
   if(p.category==='공기청정기'){if(t.includes('올클린 디 아트'))return'올클린 디 아트';if(t.includes('올클린'))return'올클린';if(t.includes('코어'))return'코어';if(t.includes('슈퍼'))return'슈퍼';return'기타'}
-  if(p.category==='비데'){if(t.includes('올클린'))return'올클린 케어';if(t.includes('풀스텐 케어'))return'풀스텐 케어';if(t.includes('스파'))return'스파';if(t.includes('파워업'))return'파워업';return'기타'}
+  if(p.category==='비데'){if(p.model==='BID-060N')return'풀스텐 베이직';if(t.includes('올클린'))return'올클린 케어';if(t.includes('풀스텐 케어'))return'풀스텐 케어';if(t.includes('스파'))return'스파';if(t.includes('파워업'))return'파워업';return'기타'}
   if(p.category==='매트리스')return p.title.includes('매트리스')?'매트리스':'프레임';
   return'';
 }
 function quickFeatures(p){
+  if(Array.isArray(p.quickFeatures))return p.quickFeatures.slice(0,5);
   if(p.model==='WPU-IAC606')return['냉수','온수','정수','얼음','미네랄'];
   const s=`${p.spec||''} ${p.features||''}`;
   const out=[];
@@ -95,7 +96,7 @@ function subFilters(c){
   if(c==='프로모션')return['전체','정수기','공기청정기','비데','매트리스'];
   if(c==='정수기')return['전체','직수형','초소형','얼음','스탠드형','일반형'];
   if(c==='공기청정기')return['전체','올클린 디 아트','올클린','코어','슈퍼','기타'];
-  if(c==='비데')return['전체','올클린 케어','풀스텐 케어','스파','파워업','기타'];
+  if(c==='비데')return['전체','올클린 케어','풀스텐 케어',...(products.some(p=>p.model==='BID-060N')?['풀스텐 베이직']:[]),'스파','파워업','기타'];
   return[];
 }
 function mattressSizes(p){return unique([...entry(p).rows.map(r=>r.size),...tariffRows(p).map(r=>r.size)]);}
@@ -217,6 +218,7 @@ function officialDetailUrl(p){
   const url=p.officialDetailUrl||sharedProduct?.officialDetailUrl||'';
   // 공식 SK매직 웹기술서만 허용합니다. 나무엑스는 브랜드 공식몰의 특정 A1 제품 상세 링크만 예외적으로 허용합니다.
   if(p.model==='WRB-NAMUX' && url==='https://www.namuhx.com/goods/goods_view_plan.php?goodsNo=1000000017') return url;
+  if(p.model==='BID-060N' && url==='https://m.skmagic.com/goods/indexGoodsDetail?goodsId=G000070185&menuNo=101401') return url;
   return /^https:\/\/ebookimage\.skmagic\.com\/images\/.+\.html(?:[?#].*)?$/i.test(url)?url:'';
 }
 function officialButtonText(p,long=false){
@@ -226,7 +228,7 @@ function setOfficialButton(btn,p,long=false){
   const url=officialDetailUrl(p);
   btn.disabled=!url;
   btn.textContent=officialButtonText(p,long);
-  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
+  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':p?.model==='BID-060N'?'SK매직 공식몰 제품 상세페이지 열기':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
 }
 function openOfficial(id){
   const p=products.find(x=>x.apiId===id);
@@ -729,11 +731,24 @@ function renderPromos(row){
   });
 }
 
+function renderProductInfo(p){
+  const box=$('#productInfo');
+  box.replaceChildren();
+  box.classList.toggle('hidden',!p.productInfo?.length);
+  if(!p.productInfo?.length)return;
+  const heading=document.createElement('summary');heading.textContent='제품 특징 · 관리 서비스';box.append(heading);
+  const dl=document.createElement('dl');
+  for(const [label,value] of p.productInfo){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;dl.append(dt,dd);}
+  box.append(dl);
+  const note=document.createElement('p');note.textContent=p.productInfoNote||'';box.append(note);
+  for(const source of p.productInfoSources||[]){const a=document.createElement('a');a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=source.label;box.append(a);}
+}
 function renderCalc(){
   const p=state.product;
   $('#selCategory').textContent=p.category; $('#selSubtype').textContent=subtype(p); $('#selTitle').textContent=p.title; $('#selModel').textContent=p.model; $('#selImage').dataset.photoApi=String(p.apiId);$('#selImage').dataset.triedSources='';$('#selImage').style.display='';$('#selImage').onerror=()=>handleProductPhotoError($('#selImage'));$('#selImage').src=p.cover||'';
   setOfficialButton($('#officialBtn'),p,true);
   $('#quickFeatures').innerHTML=quickFeatures(p).map(x=>`<span class="feature">${x}</span>`).join('');
+  renderProductInfo(p);
   renderSelectors(); const r=selectedRow(); renderFinalRates(r); renderPromos(r); renderMembership(); renderFrameAddon(r); updatePrice();
 }
 function updatePrice(){
