@@ -218,17 +218,18 @@ function officialDetailUrl(p){
   const url=p.officialDetailUrl||sharedProduct?.officialDetailUrl||'';
   // 공식 SK매직 웹기술서만 허용합니다. 나무엑스는 브랜드 공식몰의 특정 A1 제품 상세 링크만 예외적으로 허용합니다.
   if(p.model==='WRB-NAMUX' && url==='https://www.namuhx.com/goods/goods_view_plan.php?goodsNo=1000000017') return url;
-  if(p.model==='BID-060N' && url==='https://m.skmagic.com/goods/indexGoodsDetail?goodsId=G000070185&menuNo=101401') return url;
+  if(p.model==='BID-060N' && p.localDetailUrl==='?productDetail=BID-060N') return p.localDetailUrl;
   return /^https:\/\/ebookimage\.skmagic\.com\/images\/.+\.html(?:[?#].*)?$/i.test(url)?url:'';
 }
 function officialButtonText(p,long=false){
+  if(p?.model==='BID-060N' && p.localDetailUrl)return long?'제품 상세 안내 ↗':'제품 상세';
   return officialDetailUrl(p)?(p?.model==='WRB-NAMUX'?(long?'나무엑스 공식 제품상세 ↗':'공식 상세'):(long?'SK매직 공식 제품상세 ↗':'공식 상세')):'상세자료 미등록';
 }
 function setOfficialButton(btn,p,long=false){
   const url=officialDetailUrl(p);
   btn.disabled=!url;
   btn.textContent=officialButtonText(p,long);
-  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':p?.model==='BID-060N'?'SK매직 공식몰 제품 상세페이지 열기':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
+  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':p?.model==='BID-060N'?'제품 상세 안내 열기 (공식 웹기술서 미확인)':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
 }
 function openOfficial(id){
   const p=products.find(x=>x.apiId===id);
@@ -972,3 +973,11 @@ if(localStorage.getItem('sk_release_month_migrated')!=='2026-12'){
 loadMonth(state.month);
 renderMonthSelect();
 renderCats(); renderSub(); renderProducts(); renderCart();
+
+// BID-060N product-only guide on the existing index, without extra deployment files.
+if(new URLSearchParams(location.search).get('productDetail')==='BID-060N'){
+  const p=ARCHIVE['2026-12'].products.find(x=>x.model==='BID-060N');
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.title='풀스텐 베이직 비데 | SK Magic 제품정보';
+  document.body.innerHTML=`<main class="bid-detail"><a class="bid-back" href="./">‹ 제품정보 목록</a><header><small>SK MAGIC · PRODUCT GUIDE</small><h1>${esc(p.title)}</h1><p>${esc(p.model)} · ${esc(p.subModel)}</p></header><section class="bid-hero"><img src="${p.cover}" alt="풀스텐 베이직 비데 원본 제품 사진"><small>제품 사진: 2026년 12월 MC QR 프로모션 자료</small></section><section><h2>제품 주요 특징</h2><div class="bid-features">${p.quickFeatures.map(x=>`<span>${esc(x)}</span>`).join('')}</div></section><section><h2>기능 및 관리 서비스</h2>${p.productInfo.map(([k,v])=>`<article><h3>${esc(k)}</h3><p>${esc(v)}</p></article>`).join('')}</section><section><h2>원본 자료</h2><a class="bid-link" href="${esc(p.productCardNewsUrl)}" target="_blank" rel="noopener noreferrer">신제품 카드뉴스 ↗</a><a class="bid-link secondary" href="${esc(p.officialMallUrl)}" target="_blank" rel="noopener noreferrer">SK매직 공식몰 ↗</a><p class="bid-note">이 페이지는 제품정보 시스템의 자체 요약이며, 공식 e-카탈로그 웹기술서는 아직 확인되지 않았습니다. ${esc(p.productInfoNote)}</p>${p.productInfoSources.map(x=>`<a class="bid-source" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)} ↗</a>`).join('')}</section></main>`;
+}
