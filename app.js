@@ -19,7 +19,7 @@ const state={
   frameProductId:null, frameEnabled:false, frameHalfOptOut:false,
   photo:{product:null,images:[],index:0}
 };
-const cats=['전체','프로모션','정수기','공기청정기','비데','매트리스','나무엑스'];
+const cats=['전체','프로모션','12월 변경','정수기','공기청정기','비데','매트리스','나무엑스'];
 
 function monthText(){
   const [y,m]=(state.month||'').split('-');
@@ -66,7 +66,7 @@ function promoDisplayLabel(pr){
 function renderPromoSummary(p){
   // 매트리스·프레임은 사이즈 및 계약기간별로 요금이 달라서,
   // 카드에 무작위 첫 번째 프로모션 금액을 노출하면 SS/Q/K 가격으로 오해할 수 있습니다.
-  if(state.month==='2026-11' && p.category==='매트리스' && productPromos(p).length){
+  if(state.month>='2026-11' && p.category==='매트리스' && productPromos(p).length){
     return '<div class="mattress-card-price-notice">6개월 반값 대상 · 사이즈·약정·유형 선택 후 정확한 금액 확인</div>';
   }
   const ps=productPromos(p);
@@ -84,13 +84,14 @@ function renderPromoSummary(p){
     </div>`).join('')}</div>`;
 }
 function entry(p){return priceDB[String(p.apiId)]||{rows:[],memberships:[]};}
-function availableYears(p){return unique([...entry(p).rows.map(r=>r.contractYears),...tariffRows(p).map(r=>r.contractYears)]).sort((a,b)=>a-b);}
+function availableYears(p){return unique([...(state.month==='2026-12'?[]:entry(p).rows.map(r=>r.contractYears)),...tariffRows(p).map(r=>r.contractYears)]).sort((a,b)=>a-b);}
 function priceRange(p){
   const a=tariffRows(p).flatMap(r=>Object.values(r.pricesByCustomer||{})).filter(Boolean);
   if(!a.length)return '첨부 최종가격표 미확인';
   return Math.min(...a)===Math.max(...a)?fmt(a[0]):`${fmt(Math.min(...a))} ~ ${fmt(Math.max(...a))}`;
 }
 function subFilters(c){
+  if(c==='12월 변경')return ['전체','정수기','공기청정기','비데','매트리스','나무엑스'];
   if(c==='프로모션')return['전체','정수기','공기청정기','비데','매트리스'];
   if(c==='정수기')return['전체','직수형','초소형','얼음','스탠드형','일반형'];
   if(c==='공기청정기')return['전체','올클린 디 아트','올클린','코어','슈퍼','기타'];
@@ -116,7 +117,7 @@ function handleProductPhotoError(img){
 
 
 function renderCats(){
-  $('#categoryChips').innerHTML=cats.map(c=>{
+  $('#categoryChips').innerHTML=cats.filter(c=>c!=='12월 변경'||state.month==='2026-12').map(c=>{
     const label=c==='프로모션'?`🔥 ${promoMonthText()} 프로모션`:c;
     return `<button class="chip ${c==='프로모션'?'promo':''} ${state.category===c?'active':''}" data-cat="${c}">${label}</button>`;
   }).join('');
@@ -150,7 +151,27 @@ function filtered(){
     return !q||`${p.title} ${p.model} ${p.spec||''} ${p.features||''}`.toLowerCase().includes(q);
   });
 }
+
+let decemberChangeType='전체';
+function renderDecemberChanges(){
+  const all=ARCHIVE['2026-12']?.decemberChanges||[], q=state.search.trim().toLowerCase();
+  const scoped=all.filter(x=>(state.sub==='전체'||x.category===state.sub)&&(!q||`${x.model} ${x.title} ${x.condition} ${x.field}`.toLowerCase().includes(q)));
+  const types=['전체','신제품','프로모션','구독료','타사보상','수수료','계약조건','표기정정'];
+  const rows=scoped.filter(x=>decemberChangeType==='전체'||x.type===decemberChangeType);
+  const groups=new Map();for(const x of rows){if(!groups.has(x.apiId))groups.set(x.apiId,[]);groups.get(x.apiId).push(x);}
+  $('#count').textContent=`${groups.size}개 제품 · ${rows.length}개 변경`;
+  const grid=$('#productGrid');grid.classList.add('changes-grid');
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  grid.innerHTML=`<section class="change-intro"><small>MONTHLY UPDATE · 2026.11 → 2026.12</small><h3>12월 달라진 내용만 모아보기</h3><p>동일 모델·고객유형·계약조건끼리 비교했습니다. 변경 없는 조건은 표시하지 않습니다.</p><div class="change-tabs">${types.map(t=>`<button data-change-type="${t}" class="${t===decemberChangeType?'active':''}">${t} <span>${t==='전체'?scoped.length:scoped.filter(x=>x.type===t).length}</span></button>`).join('')}</div></section>`+
+  (groups.size?[...groups.values()].map(group=>{const first=group[0];return `<article class="change-card"><div class="change-card-head"><div><small>${esc(first.category)} · ${esc(first.model)}</small><h3>${esc(first.title)}</h3></div><button data-change-open="${first.apiId}">12월 상세 ›</button></div><div class="change-head"><span>변경 항목</span><span>11월</span><span>12월</span></div>${group.map(x=>`<div class="change-line"><div><b>${esc(x.field)}</b><small>${esc(x.condition)}</small><em>${esc(x.type)}${x.source?' · '+esc(x.source):''}</em></div><span class="change-before">${esc(x.before)}</span><strong class="change-after">${esc(x.after)}</strong></div>`).join('')}</article>`;}).join(''):'<div class="cart-empty">해당 조건에서 변경된 내용이 없습니다.</div>')+
+  `<details class="change-notes"><summary>원본 확인 필요 사항</summary>${(ARCHIVE['2026-12']?.decemberSourceNotes||[]).map(x=>`<p>${esc(x)}</p>`).join('')}</details>`;
+  grid.querySelectorAll('[data-change-type]').forEach(b=>b.onclick=()=>{decemberChangeType=b.dataset.changeType;renderDecemberChanges();});
+  grid.querySelectorAll('[data-change-open]').forEach(b=>b.onclick=()=>openSheet(Number(b.dataset.changeOpen)));
+}
+
 function renderProducts(){
+  if(state.category==='12월 변경'){renderDecemberChanges();return;}
+  $('#productGrid').classList.remove('changes-grid');
   const list=filtered();
   $('#count').textContent=`${list.length}개`;
   $('#productGrid').innerHTML=list.length?list.map(p=>{
@@ -194,20 +215,18 @@ function officialDetailUrl(p){
   const shared=SHARED_OFFICIAL_DETAILS[p.model];
   const sharedProduct=shared?products.find(x=>x.model===shared):null;
   const url=p.officialDetailUrl||sharedProduct?.officialDetailUrl||'';
-  // 나무엑스는 공식 쇼핑몰 전체(메뉴/가격/구매 기능)를 열지 않고,
-  // 공식 자료와 원본 제품사진을 사용하는 사이트 내부 상세 콘텐츠만 표시합니다.
-  // GitHub Pages 프로젝트 하위 경로에서도 정상 열리도록 상대경로 사용.
-  if(p.model==='WRB-NAMUX') return './namuhx-a1-detail.html';
+  // 공식 SK매직 웹기술서만 허용합니다. 나무엑스는 브랜드 공식몰의 특정 A1 제품 상세 링크만 예외적으로 허용합니다.
+  if(p.model==='WRB-NAMUX' && url==='https://www.namuhx.com/goods/goods_view_plan.php?goodsNo=1000000017') return url;
   return /^https:\/\/ebookimage\.skmagic\.com\/images\/.+\.html(?:[?#].*)?$/i.test(url)?url:'';
 }
 function officialButtonText(p,long=false){
-  return officialDetailUrl(p)?(p?.model==='WRB-NAMUX'?(long?'나무엑스 A1 제품상세 ↗':'제품 상세'):(long?'SK매직 공식 제품상세 ↗':'공식 상세')):'상세자료 미등록';
+  return officialDetailUrl(p)?(p?.model==='WRB-NAMUX'?(long?'나무엑스 공식 제품상세 ↗':'공식 상세'):(long?'SK매직 공식 제품상세 ↗':'공식 상세')):'상세자료 미등록';
 }
 function setOfficialButton(btn,p,long=false){
   const url=officialDetailUrl(p);
   btn.disabled=!url;
   btn.textContent=officialButtonText(p,long);
-  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 제품 상세 콘텐츠만 새 창에서 열기':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
+  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
 }
 function openOfficial(id){
   const p=products.find(x=>x.apiId===id);
@@ -252,7 +271,7 @@ function standardRows(){
   // Mixing unrelated e-book summary rows into that selector silently hid Lite packages.
   const sheet=tariffRows(state.product);
   if(sheet.length)return sheet.map(r=>({...r,price:0}));
-  if(state.month==='2026-11')return []; // 11월 미등록 제품에 10월 계약조건을 보여주지 않습니다.
+  if(state.month>='2026-11')return []; // 11월 미등록 제품에 10월 계약조건을 보여주지 않습니다.
   return entry(state.product).rows.filter(r=>!r.pricingType).map(r=>({...r,sourceType:'ebook-only-unmatched'}));
 }
 function rowConditionsMatch(rate,row){
@@ -295,7 +314,7 @@ function eligibleRateTypes(rate){
   return refTypeOrder.filter(t=>{
     // 11월 원본에는 우대/우대패키지 별도 열이 없습니다.
     // 지난달 관행으로 재구독 가격을 복제하지 않습니다.
-    if(state.month==='2026-11' && (t==='우대'||t==='우대패키지')){
+    if(state.month>='2026-11' && (t==='우대'||t==='우대패키지')){
       return Object.prototype.hasOwnProperty.call(rate.pricesByCustomer||{},t);
     }
     return customerPrice(rate,t)!=null;
@@ -339,7 +358,7 @@ function frameCustomerPrice(frameRow){
   if(!frameRow)return null;
   const exact=customerPrice(frameRow,state.rateCustomer);
   // 11월에는 고객유형별 별도 가격을 임의로 대체하면 안 됩니다.
-  return exact??(state.month==='2026-11'?null:customerPrice(frameRow,'기본최종'));
+  return exact??(state.month>='2026-11'?null:customerPrice(frameRow,'기본최종'));
 }
 function selectedFrameData(row){
   if(!isMattressCore(state.product)||!state.frameEnabled||!state.frameProductId)return null;
@@ -351,7 +370,7 @@ function selectedFrameData(row){
 }
 // 11월 프레임 역시 원본 표에 '신규/재구독 6개월 반값' 별도 가격이 존재합니다.
 function frameHalfOffer(frame){
-  if(state.month!=='2026-11'||!frame||!['신규','재구독'].includes(state.rateCustomer))return null;
+  if(state.month<'2026-11'||!frame||!['신규','재구독'].includes(state.rateCustomer))return null;
   return productPromos(frame.product).find(pr=>
     pr.customerType===state.rateCustomer && pr.promoSize===frame.row.size &&
     Number(pr.contractYears)===Number(frame.row.contractYears) &&
@@ -376,7 +395,7 @@ function bundleMonthData(row){
 // 화면의 연도별 가격은 JSON에 저장된 동일 행의 pricesByCustomer만 사용합니다.
 function renderMattressPriceComparison(row){
   const box=$('#mattressPriceCompare'), status=$('#mattressConditionStatus');
-  const enabled=state.month==='2026-11'&&isMattressCore(state.product)&&!!row;
+  const enabled=state.month>='2026-11'&&isMattressCore(state.product)&&!!row;
   box.classList.toggle('hidden',!enabled);
   status.classList.toggle('hidden',!enabled);
   $('.official-price').classList.toggle('mattress-normal',enabled);
@@ -389,7 +408,7 @@ function renderMattressPriceComparison(row){
   const management=Number(row.visitCycleMonths)===0?'무방문':`${row.visitCycleMonths}개월 방문`;
   const label=typeLabels[t]||t||'고객유형 미선택';
   const selectedMonthly=customerPrice(chosenFinalRate(row),t);
-  status.innerHTML=`<div class="mattress-status-top"><b>현재 선택된 계약조건</b><small>11월 원본 요금표 기준 · 프레임 별도</small></div>
+  status.innerHTML=`<div class="mattress-status-top"><b>현재 선택된 계약조건</b><small>${promoMonthText()} 원본 요금표 기준 · 프레임 별도</small></div>
     <strong>${sizeLabel(row.size)} · ${management} · 의무 ${row.contractYears}년</strong>
     <div class="mattress-status-bottom"><span>${label} 월 구독료 (반값 전)</span><b>${selectedMonthly!=null?fmt(selectedMonthly):'금액 미확인'}</b></div>`;
   const cells=contractYears.map(year=>{
@@ -505,7 +524,7 @@ function renderFinalRates(row){
   const groups=tariffGroupSections.map(g=>{
     const visible=g.types.filter(t=>types.includes(t));
     if(!visible.length)return '';
-    const groupTitle=(state.month==='2026-11' && g.types.includes('타사보상'))?'타사보상 · 신규·단품 전용':g.title;
+    const groupTitle=(state.month>='2026-11' && g.types.includes('타사보상'))?'타사보상 · 신규·단품 전용':g.title;
     return `<div class="rate-group ${g.css}">
       <div class="rate-group-title">${groupTitle}</div>
       <div class="rate-group-grid">${visible.map(t=>{
@@ -513,7 +532,7 @@ function renderFinalRates(row){
         const effType=saleTypeForCustomer(t);
         const ratio=rate?.sheetPayoutRates?.[t]??(referencePolicy.rateByType||{})[effType];
         const percent=ratio==null?'':'지급 '+Math.round(ratio*100)+'%';
-        const crossHalf=t==='타사보상'&&state.month==='2026-11'&&Number(row?.contractYears)>=5&&
+        const crossHalf=t==='타사보상'&&state.month>='2026-11'&&Number(row?.contractYears)>=5&&
           matchingPromos(row).find(pr=>pr.customerType==='타사보상'&&Number(pr.discountMonths)===5&&Number(pr.basePriceInPromo)===amount);
         const crossHalfHint=crossHalf?`<small class="cross-half-hint">첫 5개월 ${fmt(crossHalf.promoPrice)}</small>`:'';
         return `<button type="button" aria-pressed="${t===state.rateCustomer}" class="rate-option ${t===state.rateCustomer?'active':''}" data-rate-customer="${t}">
@@ -557,7 +576,8 @@ function normalizeSelections(){
 function renderSelectors(){
   const rows=standardRows(), box=$('#selectors'), special=$('#specialPricing');
   const ent=entry(state.product); const warn=$('#dataWarning');
-  if(ent.dataCompleteness==='summary-only'){ warn.textContent=ent.note||'이 제품은 상세 계약기간별 가격표가 아직 수집되지 않아 e-book 요약 가격을 표시합니다.'; warn.classList.remove('hidden'); }
+  if(state.month==='2026-12'&&state.product.model==='BID-060N'){warn.textContent='원본 확인 필요: 라이트 프로모션표와 일반 라이트표 가격이 다릅니다. QR 전단은 5년 재구독 단품·패키지 12,900원으로 안내하지만 엑셀 패키지와 차이가 있어 각 원본을 구분 표시합니다. 계약배수는 엑셀 원본값입니다.';warn.classList.remove('hidden');}
+  else if(ent.dataCompleteness==='summary-only'){ warn.textContent=ent.note||'이 제품은 상세 계약기간별 가격표가 아직 수집되지 않아 e-book 요약 가격을 표시합니다.'; warn.classList.remove('hidden'); }
   else if(ent.dataCompleteness==='partial-official'){ warn.textContent=ent.note||'현재 확보된 공식 상세가격 범위만 표시합니다.'; warn.classList.remove('hidden'); }
   else { warn.classList.add('hidden'); }
   if(!rows.length){
@@ -600,7 +620,7 @@ function renderMembership(){
   if(!m.length){w.classList.add('hidden'); return;}
   w.classList.remove('hidden');
   const selSize=state.sel.size;
-  const shown=state.month==='2026-11'&&selSize?m.filter(x=>!x.size||x.size===selSize):m;
+  const shown=state.month>='2026-11'&&selSize?m.filter(x=>!x.size||x.size===selSize):m;
   $('#membershipList').innerHTML=shown.map(x=>`<div class="membership-item"><span>${[x.size?sizeLabel(x.size):null,x.management,x.visitCycleMonths?x.visitCycleMonths+'개월':''].filter(Boolean).join(' · ')}</span><strong>${fmt(x.price)}</strong></div>`).join('');
 }
 // Only promotions for the contract row can be shown or applied.
@@ -642,12 +662,12 @@ function selectedPromo(){
 // 11월 타사보상 5개월 반값은 고객유형·관리방식·약정이 정확히 일치할 때 자동 적용합니다.
 // 3년 약정은 사용자 제공 정책상 제외됩니다. 수수료 기준은 할인 전 타사보상가입니다.
 function automaticCrossHalfPromo(row){
-  if(state.month!=='2026-11'||state.rateCustomer!=='타사보상'||!row||Number(row.contractYears)<5) return null;
+  if(state.month<'2026-11'||state.rateCustomer!=='타사보상'||!row||Number(row.contractYears)<5) return null;
   const base=customerPrice(chosenFinalRate(row),'타사보상');
   if(!base)return null;
   return matchingPromos(row).find(pr=>pr.customerType==='타사보상'&&
     Number(pr.discountMonths)===5&&Number(pr.basePriceInPromo)===base&&
-    pr.promoSourceId?.startsWith('user_2026-11-02_cross_half/'))||null;
+    pr.promoSourceId?.startsWith(state.month==='2026-12'?'december_cross_half/':'user_2026-11-02_cross_half/'))||null;
 }
 function promoCardMarkup(p,active){
   const mainPrice=p.basePriceInPromo||p.promoPrice;
@@ -718,16 +738,17 @@ function renderCalc(){
 }
 function updatePrice(){
   const r=selectedRow(), special=entry(state.product).rows.filter(x=>x.pricingType);
+  const extraPolicy=$('#decemberPolicyNote');if(extraPolicy){const notes=[];if(state.month==='2026-12'){if(r?.equipmentChangeHalfNote)notes.push(r.equipmentChangeHalfNote);if(/^ACL-(22C|20C)/.test(state.product.model))notes.push('원코크+/초소형/MEGA ICE/투워터와 패키지 시 정수기와 동일한 반값 기간 적용 (MC 전단 2쪽 · 해당 패키지 조건 별도 확인)');}extraPolicy.textContent=notes.join(' · ');extraPolicy.classList.toggle('hidden',!notes.length);}
   const mall=mallBase(r);
-  const sheetBase=state.month==='2026-11'?chosenFinalRate(r)?.sheetBasePrice:0;
+  const sheetBase=state.month>='2026-11'?chosenFinalRate(r)?.sheetBasePrice:0;
   // 11월 매트리스/프레임의 '정상 구독료'는 첨부 엑셀 G열의 계약조건별 정상가입니다.
   // 제품 단위 공식몰 대표가로 덮어쓰면 사이즈/약정/방문주기마다 오표시됩니다.
   renderMattressPriceComparison(r);
-  const exactMattressNormal=state.month==='2026-11' && state.product?.category==='매트리스'
+  const exactMattressNormal=state.month>='2026-11' && state.product?.category==='매트리스'
     ? Number(chosenFinalRate(r)?.sheetNormalPrice||0):0;
-  const isNovSlim=state.month==='2026-11' && ['WPU-TDC104','WPU-TDF104','WPU-TDC114','WPU-TDF114'].includes(state.product?.model);
-  const mainBase=isNovSlim?Number(sheetBase||0):(exactMattressNormal||mall||sheetBase||0);
-  $('#officialPriceLabel').textContent=isNovSlim?'계약별 기준구독료 · 11월 원본':exactMattressNormal?'정상 구독료 · 11월 매트리스 원본':mall?'기본구독료 · SK매직몰 참고':sheetBase?'기준구독료 · 11월 요금표':'기본구독료 · SK매직몰 미확인';
+  const isNovSlim=state.month>='2026-11' && ['WPU-TDC104','WPU-TDF104','WPU-TDC114','WPU-TDF114'].includes(state.product?.model);
+  const mainBase=state.month==='2026-12'?(exactMattressNormal||sheetBase||0):isNovSlim?Number(sheetBase||0):(exactMattressNormal||mall||sheetBase||0);
+  $('#officialPriceLabel').textContent=isNovSlim?`${promoMonthText()} 계약별 기준구독료 · 원본`:exactMattressNormal?`${promoMonthText()} 정상 구독료 · 매트리스 원본`:state.month==='2026-12'&&sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:mall&&state.month!=='2026-12'?'기본구독료 · SK매직몰 참고':sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:'기본구독료 · SK매직몰 미확인';
   $('#officialPrice').textContent=mainBase?fmt(mainBase):'-';
   $('#officialPrice').classList.toggle('base-price-strike',!!mainBase);
   $('#officialSummary').textContent=exactMattressNormal&&sheetBase?`기준구독료 ${fmt(sheetBase)} · 고객유형별 금액은 아래에서 선택`:'';
@@ -745,7 +766,7 @@ function updatePrice(){
     }else{parts.push(`프로모션가 ${fmt(p.promoPrice)}`);}
     $('#applyMeta').textContent=parts.join(' · ');
   }else{
-    const crossLabel=state.month==='2026-11'&&state.rateCustomer==='타사보상';
+    const crossLabel=state.month>='2026-11'&&state.rateCustomer==='타사보상';
     $('#applyMeta').textContent=apply?(crossLabel?`${promoMonthText()} 타사보상 · 신규·단품 전용 · 할인 전 월요금 기준`:`${promoMonthText()} 구독료표 · ${state.rateCustomer||'기본'} 가격 기준`):'선택 월 구독료표에 해당 조건 금액이 없습니다';
   }
   refreshFrameBundle(r);
@@ -777,7 +798,7 @@ function syncCommissionDefaults(r){
   const policy=referencePolicy||{}, years=r?.contractYears;
   const contract=r?.sheetContractMultipliersByCustomer?.[state.rateCustomer]??r?.sheetContractMultiplier??policy.termMultiplier?.[String(years)];
   const profit=suggestedProfitMultiplier(state.product);
-  const profitValue=r?.sheetProfitMultiplier??profit.value;
+  const profitValue=r?.sheetProfitMultipliersByCustomer?.[state.rateCustomer]??r?.sheetProfitMultiplier??(state.month==='2026-12'&&r?.sheetCommissionByCustomer?.[state.rateCustomer]===0?0:profit.value);
   if(!state.commissionType)state.commissionType=commissionTypeDefault();
   const sheetType=state.rateCustomer;
   const payout=(r?.sheetPayoutRates && r.sheetPayoutRates[sheetType]!=null)?r.sheetPayoutRates[sheetType] : policy.rateByType?.[state.commissionType];
@@ -785,7 +806,7 @@ function syncCommissionDefaults(r){
   $('#profitMultiplier').value=profitValue;
   $('#payoutRate').value=payout===undefined?'':Math.round(payout*100);
   state.commissionSourceBaseline={monthly:customerPrice(chosenFinalRate(r),state.rateCustomer),contract:Number(contract),profit:Number(profitValue),payout:Number(payout),fee:chosenFinalRate(r)?.sheetCommissionByCustomer?.[state.rateCustomer]};
-  const sourceNotice=state.month==='2026-11'&&r?.sheetContractMultiplier!=null?'11월 원본 계약배수·이익배수 적용':profit.reason;
+  const sourceNotice=state.month>='2026-11'&&r?.sheetContractMultiplier!=null?`${promoMonthText()} 원본 계약배수·이익배수 적용`:profit.reason;
   $('#commissionPolicyNote').textContent=`SK매직 지급정책 · ${sourceNotice} · 정산 전 예상액${selectedFrameData(r)?' · 프레임 수수료 별도 계산 후 합산':''}`;
 }
 function renderCommissionTypes(){
@@ -813,7 +834,7 @@ function frameCommissionFor(frame, chosenPayout){
     originalPayout!=null && Math.abs(payout-Number(originalPayout))<1e-10;
   const fee=fromSource?Number(sourceFee):Math.round(frame.monthly*term*profit*payout/10)*10;
   return {fee,term,profit,payout,fromSource,
-    provenance:fromSource?'11월 원본 엑셀 수수료':r.sourceSheet?'프레임 고유 배수 재계산':'참고 정책식 추정 · 원본 수수료 미확인'};
+    provenance:fromSource?`${promoMonthText()} 원본 엑셀 수수료`:r.sourceSheet?'프레임 고유 배수 재계산':'참고 정책식 추정 · 원본 수수료 미확인'};
 }
 function updateCommission(){
   const amount=Number($('#applyPrice').textContent.replace(/[^\d]/g,''))||0;
@@ -823,7 +844,7 @@ function updateCommission(){
   const breakdown=$('#mattressCommissionDetails'), r=selectedRow();
   const isMattress=isMattressCore(state.product), frame=selectedFrameData(r);
   breakdown.classList.toggle('hidden',!isMattress||!frame);
-  if(amount&&c>0&&pm>0&&Number.isFinite(rate)){
+  if(amount&&c>0&&pm>=0&&Number.isFinite(rate)){
     const base=state.commissionSourceBaseline;
     // 추가수수료 입력 여부와 관계없이 기본 수수료는 원본 값을 먼저 적용합니다.
     const sourceMatch=base && amount===base.monthly && c===base.contract &&
@@ -928,10 +949,10 @@ function renderMonthSelect(){
 
 $('#brandReload').addEventListener('click', () => window.location.reload());
 
-if(localStorage.getItem('sk_release_month_migrated')!=='2026-11'){
-  state.month='2026-11';
-  localStorage.setItem('sk_selected_month','2026-11');
-  localStorage.setItem('sk_release_month_migrated','2026-11');
+if(localStorage.getItem('sk_release_month_migrated')!=='2026-12'){
+  state.month='2026-12';
+  localStorage.setItem('sk_selected_month','2026-12');
+  localStorage.setItem('sk_release_month_migrated','2026-12');
 }
 loadMonth(state.month);
 renderMonthSelect();
