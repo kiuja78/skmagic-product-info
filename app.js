@@ -1008,6 +1008,7 @@ function closeProductReviews(){
 }
 function finishProductReviews(){
   productReviewSeq++;productReviewSession=null;
+  document.querySelector('#productReviewDialog .review-photo-overlay')?.remove();
   document.getElementById('productReviewResults')?.replaceChildren();
   document.getElementById('productReviewModes')?.replaceChildren();
   document.body.style.overflow=productReviewPreviousOverflow;
@@ -1028,8 +1029,19 @@ function requestProductReviews(model,page,mode){
 }
 function reviewImageURLs(r){return (Array.isArray(r.images)?r.images:[]).filter(x=>typeof x==='string'&&/^https:\/\/static\.skmagic\.com\/image\/goods_comment\//i.test(x));}
 function reviewPhoto(url){
-  const a=reviewNode('a','review-photo-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-  const img=reviewNode('img');img.src=url;img.alt='공식몰 고객 후기 사진 (원본 크게 보기)';img.loading='lazy';a.append(img);return a;
+  const b=reviewButton('',()=>openReviewPhoto(url));b.className='review-photo-link';b.setAttribute('aria-label','고객 후기 사진 크게 보기');
+  const img=reviewNode('img');img.src=url;img.alt='공식몰 고객 후기 사진';img.loading='lazy';b.append(img);return b;
+}
+function openReviewPhoto(url){
+  const dlg=document.getElementById('productReviewDialog');if(!dlg?.open)return;
+  const viewer=reviewNode('div','review-photo-overlay');viewer.setAttribute('role','group');viewer.setAttribute('aria-label','후기 사진 확대');
+  const previous=document.activeElement;
+  const close=()=>{viewer.remove();if(previous?.isConnected)previous.focus();};
+  const closeBtn=reviewButton('닫기 ×',close);closeBtn.className='review-photo-close';
+  const img=reviewNode('img');img.src=url;img.alt='공식몰 고객 후기 원본 사진';
+  viewer.append(closeBtn,img);viewer.onclick=e=>{if(e.target===viewer)close();};
+  viewer.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+  dlg.append(viewer);closeBtn.focus();
 }
 function appendReviewSource(box,label,url){
   if(!/^https:\/\//i.test(url||''))return;
