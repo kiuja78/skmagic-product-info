@@ -194,12 +194,13 @@ function renderProducts(){
           ${renderPromoSummary(p)}
         </div>
       </div>
-      <div class="card-actions"><button data-official="${p.apiId}" type="button" ${officialDetailUrl(p)?'':'disabled title="제품별 공식 상세 웹기술서 링크가 확인되지 않았습니다"'}>${officialButtonText(p)}</button><button class="calc" data-calc="${p.apiId}" type="button">가격 · 수수료</button></div>
+      <div class="card-actions"><button data-official="${p.apiId}" type="button" ${officialDetailUrl(p)?'':'disabled title="제품별 공식 상세 웹기술서 링크가 확인되지 않았습니다"'}>${officialButtonText(p)}</button><button class="calc" data-calc="${p.apiId}" type="button">가격 · 수수료</button><button class="review-entry" data-product-review="${p.apiId}" type="button">사용 후기</button></div>
     </article>`;
   }).join(''):'<div class="cart-empty" style="grid-column:1/-1">조건에 맞는 제품이 없습니다.</div>';
   document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>openPhotoViewer(Number(b.dataset.photo)));
   document.querySelectorAll('[data-official]').forEach(b=>b.onclick=()=>openOfficial(Number(b.dataset.official)));
   document.querySelectorAll('[data-calc]').forEach(b=>b.onclick=()=>openSheet(Number(b.dataset.calc)));
+  document.querySelectorAll('[data-product-review]').forEach(b=>b.onclick=()=>openProductReviews(products.find(p=>p.apiId===Number(b.dataset.productReview))));
 }
 // 제품 상세는 공식몰 전체 화면보다 별도의 SK매직 e-카탈로그 웹기술서를 우선합니다.
 // 11월 추가 모델 중 같은 공식 문서에 모델명이 명시된 제품은 해당 문서를 공유합니다.
@@ -748,6 +749,7 @@ function renderCalc(){
   const p=state.product;
   $('#selCategory').textContent=p.category; $('#selSubtype').textContent=subtype(p); $('#selTitle').textContent=p.title; $('#selModel').textContent=p.model; $('#selImage').dataset.photoApi=String(p.apiId);$('#selImage').dataset.triedSources='';$('#selImage').style.display='';$('#selImage').onerror=()=>handleProductPhotoError($('#selImage'));$('#selImage').src=p.cover||'';
   setOfficialButton($('#officialBtn'),p,true);
+  const reviewButton=$('#sheetReviewBtn');if(reviewButton)reviewButton.onclick=()=>openProductReviews(p);
   $('#quickFeatures').innerHTML=quickFeatures(p).map(x=>`<span class="feature">${x}</span>`).join('');
   renderProductInfo(p);
   renderSelectors(); const r=selectedRow(); renderFinalRates(r); renderPromos(r); renderMembership(); renderFrameAddon(r); updatePrice();
@@ -980,4 +982,103 @@ if(new URLSearchParams(location.search).get('productDetail')==='BID-060N'){
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.title='풀스텐 베이직 비데 | SK Magic 제품정보';
   document.body.innerHTML=`<main class="bid-detail"><a class="bid-back" href="./">‹ 제품정보 목록</a><header><small>SK MAGIC · PRODUCT GUIDE</small><h1>${esc(p.title)}</h1><p>${esc(p.model)} · ${esc(p.subModel)}</p></header><section class="bid-hero"><img src="${p.cover}" alt="풀스텐 베이직 비데 원본 제품 사진"><small>제품 사진: 2026년 12월 MC QR 프로모션 자료</small></section><section><h2>제품 주요 특징</h2><div class="bid-features">${p.quickFeatures.map(x=>`<span>${esc(x)}</span>`).join('')}</div></section><section><h2>기능 및 관리 서비스</h2>${p.productInfo.map(([k,v])=>`<article><h3>${esc(k)}</h3><p>${esc(v)}</p></article>`).join('')}</section><section><h2>원본 자료</h2><a class="bid-link" href="${esc(p.productCardNewsUrl)}" target="_blank" rel="noopener noreferrer">신제품 카드뉴스 ↗</a><a class="bid-link secondary" href="${esc(p.officialMallUrl)}" target="_blank" rel="noopener noreferrer">SK매직 공식몰 ↗</a><p class="bid-note">이 페이지는 제품정보 시스템의 자체 요약이며, 공식 e-카탈로그 웹기술서는 아직 확인되지 않았습니다. ${esc(p.productInfoNote)}</p>${p.productInfoSources.map(x=>`<a class="bid-source" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)} ↗</a>`).join('')}</section></main>`;
+}
+
+
+/* V6.13.0 — product-specific live reviews; independent from subscription and commission calculations. */
+const productReviewMap={"WPUIAC425":{"api":"WPU-IAC425","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000070085","saved":[]},"WPUJAC115":{"api":"WPU-JAC115","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069985","saved":[]},"WPUJAC104":{"api":"WPU-JAC104","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000070005","saved":[]},"WPUJAC125":{"api":"WPU-JAC125","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069526","saved":[]},"BIDS51D":{"api":"BID-S51D","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069623","saved":[]},"ACL22P1C":{"api":"ACL-22P1C","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000067179","saved":[]},"WPUIAC506":{"api":"WPU-IAC506","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069846","saved":[]},"WPUIAC606":{"api":"WPU-IAC606","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069931","saved":[{"title":"얼음 크기 선택이 편리하다는 후기","author":"김*호","date":"2026.08.10","body":"기존 정수기를 메가 아이스 미니로 교체했고, 레귤러·라지 얼음 크기를 선택할 수 있는 점을 만족스럽게 평가했습니다.","source":"외부 판매처 공개 후기 (SK매직 공식몰 아님)","sourceUrl":"https://www.skmagic-shop.co.kr/user/product_detail?product_no=202605-1158","status":"실제 공개 후기 요약 · 원문과 다름"},{"title":"깔끔한 디자인과 설치 과정이 만족스럽다는 후기","author":"이*희","date":"2026.08.10","body":"제품 디자인이 깔끔해 마음에 들었으며, 설치 기사의 친절하고 꼼꼼한 안내를 좋게 평가했습니다. 작성 당시 사용 기간은 길지 않다고 밝혔습니다.","source":"외부 판매처 공개 후기 (SK매직 공식몰 아님)","sourceUrl":"https://www.skmagic-shop.co.kr/user/product_detail?product_no=202605-1158","status":"실제 공개 후기 요약 · 원문과 다름"},{"title":"차·얼음물·온수 활용에 관한 후기","author":"조*현","date":"2026.08.10","body":"여러 얼음정수기를 비교하다가 이 모델을 선택했고, 설치 후 차와 얼음물, 온수를 상황에 따라 사용하는 편리함을 긍정적으로 평가했습니다.","source":"외부 판매처 공개 후기 (SK매직 공식몰 아님)","sourceUrl":"https://www.skmagic-shop.co.kr/user/product_detail?product_no=202605-1158","status":"실제 공개 후기 요약 · 원문과 다름"}]},"WPUMAC306":{"api":"WPU-MAC306","official":"https://www.skmagic.com/goods/indexGoodsDetail?goodsId=G000069843","saved":[]}};
+const productReviewEndpoint="https://script.google.com/macros/s/AKfycbyEX0QTR7u4qL2CjPDWY586A8F-72G8MMVsNpfOyFuYEHdFvj68wwIbZy93l9lDV7uE/exec";
+let productReviewSeq=0, productReviewJsonpSeq=0, productReviewSession=null, productReviewPreviousFocus=null, productReviewPreviousOverflow='';
+function reviewNode(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!=null)el.textContent=String(txt);return el;}
+function reviewButton(label,fn,disabled=false){const b=reviewNode('button','',label);b.type='button';b.disabled=disabled;b.onclick=fn;return b;}
+function reviewModelKey(value){return String(value||'').trim().toUpperCase().replace(/[\s-]/g,'');}
+function findProductReview(p){return productReviewMap[reviewModelKey(p.model)]||null;}
+function openProductReviews(p){
+  if(!p)return;
+  const dlg=document.getElementById('productReviewDialog');if(!dlg)return;
+  if(!dlg.open){productReviewPreviousFocus=document.activeElement;productReviewPreviousOverflow=document.body.style.overflow;dlg.showModal();document.body.style.overflow='hidden';}
+  productReviewSession={p,record:findProductReview(p),mode:'list',page:1};
+  document.getElementById('productReviewHeading').textContent=p.title||p.model;
+  document.getElementById('productReviewModel').textContent=p.model||'';
+  renderProductReviews();
+}
+function closeProductReviews(){
+  const dlg=document.getElementById('productReviewDialog');
+  if(dlg?.open)dlg.close();
+}
+function finishProductReviews(){
+  productReviewSeq++;productReviewSession=null;
+  document.getElementById('productReviewResults')?.replaceChildren();
+  document.getElementById('productReviewModes')?.replaceChildren();
+  document.body.style.overflow=productReviewPreviousOverflow;
+  if(productReviewPreviousFocus?.isConnected)productReviewPreviousFocus.focus({preventScroll:true});
+  productReviewPreviousFocus=null;
+}
+function requestProductReviews(model,page,mode){
+  return new Promise((resolve,reject)=>{
+    const cb='skCalcReview_'+Date.now()+'_'+(++productReviewJsonpSeq);
+    const script=document.createElement('script');let timer,done=false;
+    const finish=(error,data)=>{if(done)return;done=true;clearTimeout(timer);script.remove();delete window[cb];error?reject(error):resolve(data);};
+    const url=new URL(productReviewEndpoint);url.searchParams.set('model',model);url.searchParams.set('page',String(page));url.searchParams.set('mode',mode==='gallery'?'photo':mode);url.searchParams.set('callback',cb);url.searchParams.set('_',String(Date.now()));
+    window[cb]=payload=>payload?.ok===true?finish(null,payload):finish(new Error(payload?.message||'공식몰 후기 응답을 확인하지 못했습니다.'));
+    script.onerror=()=>finish(new Error('후기 서버에 연결하지 못했습니다.'));
+    timer=setTimeout(()=>finish(new Error('공식몰 응답 시간이 초과되었습니다.')),20000);
+    script.async=true;script.src=url.href;document.head.append(script);
+  });
+}
+function reviewImageURLs(r){return (Array.isArray(r.images)?r.images:[]).filter(x=>typeof x==='string'&&/^https:\/\/static\.skmagic\.com\/image\/goods_comment\//i.test(x));}
+function reviewPhoto(url){
+  const a=reviewNode('a','review-photo-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+  const img=reviewNode('img');img.src=url;img.alt='공식몰 고객 후기 사진 (원본 크게 보기)';img.loading='lazy';a.append(img);return a;
+}
+function appendReviewSource(box,label,url){
+  if(!/^https:\/\//i.test(url||''))return;
+  const a=reviewNode('a','review-source-link',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+}
+function renderProductReviews(){
+  const session=productReviewSession;if(!session)return;
+  const seq=++productReviewSeq;
+  const result=document.getElementById('productReviewResults'),modes=document.getElementById('productReviewModes');
+  const {record,mode,page}=session;
+  result.replaceChildren();modes.replaceChildren();
+  if(!record){result.append(reviewNode('p','review-message','이 모델은 아직 공식몰 사용 후기 연동이 확인되지 않았습니다.'));return;}
+  const choices=record.api?[['list','전체 후기'],['photo','포토 후기'],['gallery','사진만 보기']]:[];
+  if(record.saved?.length)choices.push(['saved','별도 등록 후기']);
+  if(!record.api)session.mode='saved';
+  for(const [value,label] of choices){const b=reviewButton(label,()=>{session.mode=value;session.page=1;renderProductReviews();});b.setAttribute('aria-pressed',String(session.mode===value));modes.append(b);}
+  if(session.mode==='saved'){
+    result.append(reviewNode('p','review-message','별도 등록 자료 · 공식몰 실시간 후기와 구분됩니다.'));
+    for(const r of record.saved||[]){const card=reviewNode('article','review-item');card.append(reviewNode('strong','',r.title),reviewNode('small','', [r.author,r.date].filter(Boolean).join(' · ')),reviewNode('p','',r.body),reviewNode('small','',[r.source,r.status].filter(Boolean).join(' · ')));appendReviewSource(card,'출처 보기 ↗',r.sourceUrl);result.append(card);}return;
+  }
+  result.append(reviewNode('p','review-message','공식몰 후기를 불러오는 중입니다…'));
+  requestProductReviews(record.api,page,mode).then(data=>{
+    if(seq!==productReviewSeq||session!==productReviewSession)return;
+    result.replaceChildren();
+    const rows=Array.isArray(data.reviews)?data.reviews:[];
+    const current=Number(data.page)||page,totalPages=Number(data.totalPages)||0,totalCount=Number(data.totalCount)||0,pageSize=Number(data.pageSize)||5;
+    session.page=current;
+    result.append(reviewNode('p','review-message',mode==='list'&&totalCount?'전체 '+totalCount.toLocaleString('ko-KR')+'건 · '+current+(totalPages?'/'+totalPages:'')+'페이지':current+'페이지 · '+rows.length+'건'));
+    if(mode==='gallery'){
+      const photos=reviewNode('div','review-photos');for(const r of rows)for(const url of reviewImageURLs(r))photos.append(reviewPhoto(url));
+      if(photos.childElementCount)result.append(photos);else result.append(reviewNode('p','review-message','이 페이지에 고객 사진이 없습니다.'));
+    }else{
+      for(const r of rows){const card=reviewNode('article','review-item');const rating=r.rating==null?'':' · 평점 '+r.rating;card.append(reviewNode('strong','',(r.author||'작성자 미표기')+rating),reviewNode('small','',r.date||''),reviewNode('p','',r.content||r.title||''));if(r.tags)card.append(reviewNode('small','',r.tags));const photos=reviewNode('div','review-photos');for(const url of reviewImageURLs(r))photos.append(reviewPhoto(url));if(photos.childElementCount)card.append(photos);card.append(reviewNode('small','','SK매직 공식몰 · 원문 후기'));result.append(card);}
+      if(!rows.length)result.append(reviewNode('p','review-message','이 페이지에 표시할 후기가 없습니다.'));
+    }
+    const nav=reviewNode('div','review-pagination');
+    const go=n=>{session.page=n;renderProductReviews();result.scrollTop=0;};
+    nav.append(reviewButton('처음',()=>go(1),current<=1),reviewButton('이전',()=>go(current-1),current<=1),reviewNode('span','',current+(totalPages?' / '+totalPages:'')),reviewButton('다음',()=>go(current+1),totalPages?current>=totalPages:rows.length<pageSize));
+    if(totalPages)nav.append(reviewButton('마지막',()=>go(totalPages),current>=totalPages));
+    result.append(nav);appendReviewSource(result,'SK매직 공식몰 원본 보기 ↗',record.official);
+  }).catch(error=>{
+    if(seq!==productReviewSeq||session!==productReviewSession)return;
+    result.replaceChildren(reviewNode('p','review-message',error.message||'후기를 불러오지 못했습니다.'),reviewButton('다시 시도',renderProductReviews));
+    appendReviewSource(result,'SK매직 공식몰 원본 보기 ↗',record.official);
+  });
+}
+const productReviewDialog=document.getElementById('productReviewDialog');
+if(productReviewDialog){
+  document.getElementById('productReviewClose').onclick=closeProductReviews;
+  productReviewDialog.addEventListener('close',finishProductReviews);
+  productReviewDialog.addEventListener('click',e=>{if(e.target===productReviewDialog)closeProductReviews();});
 }
