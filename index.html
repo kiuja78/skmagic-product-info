@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7fbff">
-  <title>SK Magic 제품정보 V6.12.3</title>
+  <title>SK Magic 제품정보 V6.13.0</title>
   <meta name="application-name" content="SK매직 제품정보">
   <meta name="apple-mobile-web-app-title" content="SK매직 제품정보">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=6.11.1">
   <link rel="icon" href="./favicon.ico?v=6.11.1" sizes="any">
   <link rel="manifest" href="./site.webmanifest?v=6.11.1">
-  <link rel="stylesheet" href="./styles.css?v=6.12.3">
+  <link rel="stylesheet" href="./styles.css?v=6.13.0">
 </head>
 <body>
 <div class="app">
@@ -63,7 +63,7 @@
   </section>
 
   <footer class="developer-footer">
-    <span>SK Magic Sales Tool · V6.12.3</span>
+    <span>SK Magic Sales Tool · V6.13.0</span>
     <strong>개발자 : 김건일 팀장</strong>
   </footer>
 </div>
@@ -81,7 +81,7 @@
         <h2 id="selTitle"></h2>
         <code id="selModel"></code>
         <div class="sheet-action-row">
-          <button id="officialBtn" class="official" type="button">SK매직 공식 상세페이지 ↗</button>
+          <button id="officialBtn" class="official" type="button">SK매직 공식 상세페이지 ↗</button><button id="sheetReviewBtn" class="official review-entry" type="button">사용 후기</button>
         </div>
       </div>
     </div>
@@ -184,8 +184,9 @@
   </div>
 </div>
 
+<dialog id="productReviewDialog" class="product-review-dialog" aria-labelledby="productReviewHeading"><div class="review-dialog-inner"><header class="review-dialog-head"><div><small>SK MAGIC · 사용 후기</small><h2 id="productReviewHeading"></h2><p id="productReviewModel"></p></div><button id="productReviewClose" type="button" aria-label="후기 닫기">×</button></header><div id="productReviewModes" class="review-modes" aria-label="후기 유형"></div><div id="productReviewResults" class="review-results" aria-live="polite"></div></div></dialog>
 <div id="toast" class="toast"></div>
 <script src="./data.js?v=6.12.3"></script>
-<script src="./app.js?v=6.12.3"></script>
+<script src="./app.js?v=6.13.0"></script>
 </body>
 </html>
