@@ -450,3 +450,26 @@ button,input{font:inherit}.app{max-width:900px;margin:auto;padding:14px 18px 80p
 
 /* BID-060N product-only fallback guide */
 .bid-detail{max-width:680px;margin:0 auto;padding:20px 16px 40px;color:#162335}.bid-detail header{padding:28px 4px 14px;text-align:center}.bid-detail header small{font-weight:800;letter-spacing:.14em;color:#667e95}.bid-detail h1{font-size:30px;margin:12px 0 5px;letter-spacing:-.05em}.bid-detail header p{font-size:14px;color:#536579;margin:0}.bid-back{display:inline-block;color:#235eae;font-weight:800;text-decoration:none}.bid-detail section{margin:16px 0;padding:20px;background:#fff;border:1px solid #d6e1ea;border-radius:18px}.bid-detail .bid-hero{text-align:center}.bid-hero img{display:block;width:min(100%,330px);height:auto;margin:auto}.bid-hero small,.bid-note{font-size:12px;color:#607082;line-height:1.6}.bid-detail h2{font-size:19px;margin:0 0 12px}.bid-features{display:flex;flex-wrap:wrap;gap:8px}.bid-features span{background:#eef5fa;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:750}.bid-detail article{padding:12px 0;border-top:1px solid #e4eaf0}.bid-detail h3{font-size:15px;margin:0 0 6px}.bid-detail article p{font-size:14px;line-height:1.65;margin:0;color:#425369}.bid-link{display:block;text-align:center;background:#235eae;color:white;padding:13px;border-radius:12px;text-decoration:none;font-weight:800;margin:8px 0}.bid-link.secondary{background:#edf4fa;color:#235eae}.bid-source{display:block;margin:7px 0;color:#235eae;font-size:12px}
+
+/* V6.13.0: isolated product review UI */
+.card-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card-actions .review-entry,.sheet-action-row .review-entry{color:#1a5a7b;background:#edf7fb;border:1px solid #c8e2ed;font-weight:800;white-space:nowrap}
+.product-review-dialog{box-sizing:border-box;width:min(680px,calc(100% - 24px));max-width:100%;max-height:90vh;max-height:90dvh;padding:0;border:1px solid #c9d6e3;border-radius:24px;background:#fff;color:#182033;overflow:hidden;box-shadow:0 24px 80px #162b4866}
+.product-review-dialog::backdrop{background:#172b49a6;backdrop-filter:blur(4px)}
+.review-dialog-inner{display:flex;flex-direction:column;max-height:89vh;max-height:89dvh;min-height:0}
+.review-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 18px 10px;border-bottom:1px solid #e0eaf0}
+.review-dialog-head small{font-size:11px;color:#52748a;font-weight:800}.review-dialog-head h2{font-size:20px;margin:6px 0;line-height:1.3}.review-dialog-head p{font-size:12px;color:#61748a;margin:0}
+#productReviewClose{flex:0 0 40px;height:40px;border:0;border-radius:12px;background:#eef3f7;color:#223448;font-size:24px;cursor:pointer}
+.review-modes{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 4px}
+.review-modes:empty{display:none}
+.review-modes button,.review-pagination button,.review-results>button{border:1px solid #cedce6;background:#fff;color:#284459;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.review-modes button[aria-pressed=true]{background:#285b7b;color:white;border-color:#285b7b}
+.review-results{padding:12px 16px 18px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.review-message{font-size:14px;line-height:1.6;color:#52667a;padding:8px 0;margin:0 0 8px}
+.review-item{border:1px solid #dbe5ec;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.review-item strong{font-size:14px;display:block}.review-item small{display:block;font-size:11px;color:#64768a;margin:5px 0;overflow-wrap:anywhere}.review-item p{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.review-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:10px 0}
+.review-photo-link{display:block;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#f1f5f8}.review-photo-link img{width:100%;height:100%;object-fit:cover}
+.review-pagination{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:14px 0}.review-pagination button:disabled{opacity:.4;cursor:default}.review-pagination span{font-size:12px;font-weight:700}
+.review-source-link{display:block;font-size:12px;margin:10px 0;color:#285b7b}
+@media(max-width:480px){.card-actions{gap:5px}.card-actions .review-entry{padding-inline:5px;font-size:12px}.review-dialog-head h2{font-size:17px}.review-modes button{padding:8px 9px;font-size:12px}.product-review-dialog{width:calc(100% - 16px);border-radius:18px}}
