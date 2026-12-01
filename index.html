@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7fbff">
-  <title>SK Magic 제품정보 V6.13.0</title>
-  <meta name="application-name" content="SK매직 제품정보">
-  <meta name="apple-mobile-web-app-title" content="SK매직 제품정보">
+  <title>SK 스마트 계산기 V6.14.0</title>
+  <meta name="application-name" content="SK 스마트 계산기">
+  <meta name="apple-mobile-web-app-title" content="SK 스마트 계산기">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=6.11.1">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=6.11.1">
   <link rel="icon" href="./favicon.ico?v=6.11.1" sizes="any">
-  <link rel="manifest" href="./site.webmanifest?v=6.11.1">
+  <link rel="manifest" href="./site.webmanifest?v=6.14.0">
   <link rel="stylesheet" href="./styles.css?v=6.13.0">
+  <link rel="stylesheet" href="./install.css?v=6.14.0">
+  <script defer src="./install.js?v=6.14.0"></script>
 </head>
 <body>
 <div class="app">
@@ -21,8 +23,8 @@
   <div class="sticky-tools">
     <header class="top">
       <div class="brand">
-        <button type="button" id="brandReload" class="brand-reload" title="새로고침" aria-label="SK매직 제품정보 새로고침"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/SK%20magic%20logo%20English.svg" alt="SK magic"></button>
-        <div><h1>SK Magic 제품정보</h1><p>제품 · 계약가격 · 프로모션 · 수수료</p></div>
+        <button type="button" id="brandReload" class="brand-reload" title="새로고침" aria-label="SK 스마트 계산기 새로고침"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/SK%20magic%20logo%20English.svg" alt="SK magic"></button>
+        <div><h1>SK 스마트 계산기</h1><p>제품 · 계약가격 · 프로모션 · 수수료</p></div>
       </div>
       <label class="month-card" title="기준월 변경 · 월별 가격 조회">
         <span class="month-icon" aria-hidden="true">▦</span>
@@ -49,6 +51,8 @@
     </div>
   </div>
 
+  <div id="skInstallEntry" class="sk-install-entry" hidden><img src="./apple-touch-icon.png" alt=""><div><strong>SK 스마트 계산기</strong><small>홈 화면에서 앱처럼 바로 실행하세요.</small></div><button id="skInstallOpen" type="button">앱 설치</button></div>
+  <div id="skUpdateEntry" class="sk-install-entry sk-update-entry" hidden><div><strong>새 버전이 있습니다</strong><small>계산을 마친 뒤 최신 버전으로 새로고침하세요.</small></div><button id="skUpdateReload" type="button">업데이트</button></div>
   <div class="section-head">
     <div><h2 id="listTitle">전체 제품</h2><span id="count">0개</span></div>
     <small>사진 클릭 → 제품사진 확대 / 버튼 클릭 → 공식 상세</small>
@@ -63,7 +67,7 @@
   </section>
 
   <footer class="developer-footer">
-    <span>SK Magic Sales Tool · V6.13.0</span>
+    <span>SK 스마트 계산기 · V6.14.0</span>
     <strong>개발자 : 김건일 팀장</strong>
   </footer>
 </div>
@@ -185,6 +189,19 @@
 </div>
 
 <dialog id="productReviewDialog" class="product-review-dialog" aria-labelledby="productReviewHeading"><div class="review-dialog-inner"><header class="review-dialog-head"><div><small>SK MAGIC · 사용 후기</small><h2 id="productReviewHeading"></h2><p id="productReviewModel"></p></div><button id="productReviewClose" type="button" aria-label="후기 닫기">×</button></header><div id="productReviewModes" class="review-modes" aria-label="후기 유형"></div><div id="productReviewResults" class="review-results" aria-live="polite"></div></div></dialog>
+<dialog id="skInstallDialog" class="sk-install-dialog" aria-labelledby="skInstallTitle">
+  <div class="sk-install-inner">
+    <button id="skInstallClose" class="sk-install-close" type="button" aria-label="설치 안내 닫기">×</button>
+    <img class="sk-install-logo" src="./apple-touch-icon.png" alt="SK매직 앱 아이콘">
+    <h2 id="skInstallTitle">SK 스마트 계산기</h2>
+    <p class="sk-install-sub">구독료 · 판매수수료 · 제품정보 · 사용 후기</p>
+    <p id="skInstallDevice" class="sk-install-device"></p>
+    <div id="skInstallGuide" class="sk-install-guide" aria-live="polite"></div>
+    <button id="skInstallAction" class="sk-install-primary" type="button">홈 화면에 앱 설치하기</button>
+    <button id="skInstallLater" class="sk-install-later" type="button">설치하지 않고 바로 사용하기</button>
+    <p class="sk-install-note">앱스토어 설치 없이 이용 · 최신 정보는 인터넷 연결 필요</p>
+  </div>
+</dialog>
 <div id="toast" class="toast"></div>
 <script src="./data.js?v=6.12.3"></script>
 <script src="./app.js?v=6.13.0"></script>
