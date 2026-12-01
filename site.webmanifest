@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "SK Magic 제품정보",
-  "short_name": "SK매직 제품정보",
-  "description": "SK매직 제품정보 · 구독료 · 프로모션 · 수수료",
+  "name": "SK 스마트 계산기",
+  "short_name": "SK 스마트 계산기",
+  "description": "SK매직 제품정보 · 구독료 · 프로모션 · 판매수수료 · 사용 후기",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
