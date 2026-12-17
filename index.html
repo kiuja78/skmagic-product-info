@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7fbff">
-  <title>SK 스마트 계산기 V6.14.1</title>
+  <title>SK 스마트 계산기 V6.14.2</title>
   <meta name="application-name" content="SK 스마트 계산기">
   <meta name="apple-mobile-web-app-title" content="SK 스마트 계산기">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=6.11.1">
   <link rel="icon" href="./favicon.ico?v=6.11.1" sizes="any">
   <link rel="manifest" href="./site.webmanifest?v=6.14.0">
-  <link rel="stylesheet" href="./styles.css?v=6.14.1">
+  <link rel="stylesheet" href="./styles.css?v=6.14.2">
   <link rel="stylesheet" href="./install.css?v=6.14.0">
   <script defer src="./install.js?v=6.14.0"></script>
 </head>
@@ -67,7 +67,7 @@
   </section>
 
   <footer class="developer-footer">
-    <span>SK 스마트 계산기 · V6.14.1</span>
+    <span>SK 스마트 계산기 · V6.14.2</span>
     <strong>개발자 : 김건일 팀장</strong>
   </footer>
 </div>
@@ -136,7 +136,8 @@
   <section id="finalRateBlock" class="block final-rate-block">
     <div class="block-title"><b>구독료</b></div>
     <div id="finalCustomerTypes" class="rate-customer-types"></div>
-    <div class="final-price-display"><span>선택 구독료</span><strong id="finalRatePrice">-</strong></div>
+    <div class="final-price-display"><span id="finalRateLabel">선택 구독료</span><strong id="finalRatePrice">-</strong></div>
+    <div id="finalRateAfter" class="final-price-display hidden"><span>할인 종료 후 월 구독료</span><strong id="finalRateAfterPrice">-</strong></div>
   </section>
 
   <div id="membershipBlock" class="membership-block hidden">
@@ -204,6 +205,6 @@
 </dialog>
 <div id="toast" class="toast"></div>
 <script src="./data.js?v=6.12.3"></script>
-<script src="./app.js?v=6.14.1"></script>
+<script src="./app.js?v=6.14.2"></script>
 </body>
 </html>

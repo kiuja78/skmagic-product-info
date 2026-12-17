@@ -14,7 +14,7 @@ const unique=arr=>[...new Set((arr||[]).filter(v=>v!==undefined&&v!==null&&v!=='
 const state={
   month:localStorage.getItem('sk_selected_month')||DEFAULT_MONTH,
   category:'전체',sub:'전체',search:'',product:null,
-  sel:{}, customerType:null, rateCustomer:null, promoId:null, commissionType:null,
+  sel:{}, customerType:null, rateCustomer:null, promoId:null, promoOptOut:null, commissionType:null,
   cart:JSON.parse(localStorage.getItem(CART_KEY)||'[]'),
   frameProductId:null, frameEnabled:false, frameHalfOptOut:false,
   photo:{product:null,images:[],index:0}
@@ -72,6 +72,20 @@ function renderPromoSummary(p){
   }
   const ps=productPromos(p);
   if(!ps.length) return '';
+  if(state.month==='2026-12'){
+    const groups=new Map();
+    for(const pr of ps){
+      const key=JSON.stringify([pr.customerType,promoDisplayLabel(pr)]);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(pr);
+    }
+    return `<div class="promo-mini-list">${[...groups.values()].map(group=>{
+      const first=group[0], years=unique(group.map(pr=>Number(pr.contractYears)).filter(Boolean)).sort((x,y)=>x-y);
+      const amounts=group.map(pr=>Number(pr.promoPrice)).filter(n=>n>0);
+      const low=Math.min(...amounts),high=Math.max(...amounts);
+      return `<div class="promo-mini dec-promo-mini"><span>${first.customerType||''}${years.length?' · '+years.join('·')+'년':''} · ${promoDisplayLabel(first)}</span><strong>${amounts.length?(low===high?fmt(low):fmt(low)+'~'+fmt(high)):'조건 확인'}</strong></div>`;
+    }).join('')}</div>`;
+  }
   const seen=new Set();
   const rows=ps.filter(pr=>{
     const key=`${pr.customerType||''}|${promoDisplayLabel(pr)}|${pr.promoPrice}`;
@@ -431,7 +445,7 @@ function renderMattressPriceComparison(row){
     <p>연도를 누르면 해당 약정으로 변경됩니다. 굵은 금액은 현재 고객유형별 월 구독료이며, 취소선은 정상가입니다. 6개월 반값 등 프로모션은 아래에서 별도 확인하세요.</p>`;
   document.querySelectorAll('[data-mattress-year]').forEach(b=>b.onclick=()=>{
     state.sel.contractYears=Number(b.dataset.mattressYear);
-    state.promoId=null; state.customerType='전체'; state.commissionType=null;
+    state.promoId=null; state.promoOptOut=null; state.customerType=state.month==='2026-12'?null:'전체'; state.commissionType=null;
     renderCalc();
   });
 }
@@ -538,7 +552,8 @@ function renderFinalRates(row){
         const percent=ratio==null?'':'지급 '+Math.round(ratio*100)+'%';
         const crossHalf=t==='타사보상'&&state.month>='2026-11'&&Number(row?.contractYears)>=5&&
           matchingPromos(row).find(pr=>pr.customerType==='타사보상'&&Number(pr.discountMonths)===5&&Number(pr.basePriceInPromo)===amount);
-        const crossHalfHint=crossHalf?`<small class="cross-half-hint">첫 5개월 ${fmt(crossHalf.promoPrice)}</small>`:'';
+        const half=crossHalf||decemberHalfPromo(row,t);
+        const crossHalfHint=half?`<small class="cross-half-hint">첫 ${half.discountMonths}개월 ${fmt(half.promoPrice)}</small>`:'';
         return `<button type="button" aria-pressed="${t===state.rateCustomer}" class="rate-option ${t===state.rateCustomer?'active':''}" data-rate-customer="${t}">
           <span class="rate-option-title">${typeLabels[t]||t}</span><strong>${fmt(amount)}</strong>${crossHalfHint}${percent?`<small>${percent}</small>`:''}</button>`;
       }).join('')}</div>
@@ -549,7 +564,7 @@ function renderFinalRates(row){
   document.querySelectorAll('[data-rate-customer]').forEach(b=>b.onclick=()=>{
     state.rateCustomer=b.dataset.rateCustomer;
     state.commissionType=null;
-    state.promoId=null;
+    state.promoId=null;state.promoOptOut=null;
     const applicable=unique(matchingPromos(selectedRow()).map(x=>x.customerType));
     state.customerType=applicable.includes(state.rateCustomer)?state.rateCustomer:'전체';
     renderFinalRates(selectedRow());renderPromos(selectedRow());renderFrameAddon(selectedRow());updatePrice();
@@ -610,7 +625,7 @@ function renderSelectors(){
   document.querySelectorAll('[data-dim]').forEach(b=>b.onclick=()=>{
     const key=b.dataset.dim; const raw=decodeURIComponent(b.dataset.val); const sample=rows.find(r=>String(r[key])===raw)?.[key];
     state.sel[key]=sample; const idx=dimensions.findIndex(x=>x[0]===key); dimensions.slice(idx+1).forEach(([k])=>delete state.sel[k]);
-    state.promoId=null; state.customerType='전체';state.commissionType=null; renderCalc();
+    state.promoId=null; state.promoOptOut=null; state.customerType=state.month==='2026-12'?null:'전체';state.commissionType=null; renderCalc();
   });
 }
 function selectedRow(){
@@ -676,14 +691,25 @@ function automaticCrossHalfPromo(row){
 function promoCardMarkup(p,active){
   const mainPrice=p.basePriceInPromo||p.promoPrice;
   const halfLabel=p.discountMonths&&p.basePriceInPromo?`(${p.discountMonths}개월 반값할인 ${fmt(p.promoPrice)})`:'';
-  const afterInfo=p.discountMonths&&p.priceAfterDiscount&&Number(p.priceAfterDiscount)!==Number(mainPrice)?`할인 종료 후 ${fmt(p.priceAfterDiscount)}`:'';
+  const afterInfo=p.discountMonths&&p.priceAfterDiscount&&(state.month==='2026-12'||Number(p.priceAfterDiscount)!==Number(mainPrice))?`할인 종료 후 ${fmt(p.priceAfterDiscount)}`:'';
   return `<button class="promo-card ${active?'active':''}" data-promo="${encodeURIComponent(promoKey(p))}" type="button"
     aria-pressed="${active}">
-      <h4>${p.promoName}</h4>
+      <h4>${p.promoName}${state.month==='2026-12'&&active?(p.customerType==='타사보상'?' · 자동 적용':' · 적용 중 (다시 누르면 해제)'):''}</h4>
       <div class="condition">${[p.customerType,p.managementType||'',p.contractYears?`의무 ${p.contractYears}년`:'' ].filter(Boolean).join(' · ')}</div>
       <div class="promo-main-row"><strong>${fmt(mainPrice)}</strong>${halfLabel?`<span>${halfLabel}</span>`:''}</div>
       <p>${[afterInfo,p.note||''].filter(Boolean).join(' · ') || '프로모션 적용 조건을 확인하세요.'}</p>
     </button>`;
+}
+// 12월 원본에 등록된 정확한 계약조건의 단품 반값만 자동 적용합니다.
+function decemberHalfPromo(row,type=state.rateCustomer){
+  if(state.month!=='2026-12'||!row||!['신규','재구독'].includes(type))return null;
+  const base=customerPrice(chosenFinalRate(row),type);
+  if(!base)return null;
+  const matches=matchingPromos(row).filter(pr=>pr.customerType===type&&
+    Number(pr.discountMonths)>0&&Number(pr.basePriceInPromo)===base&&
+    Number(pr.promoPrice)*2===base&&Number(pr.priceAfterDiscount)===base&&
+    pr.promoSourceId?.startsWith('프로모션(26년12월)/'));
+  return matches.length===1?matches[0]:null;
 }
 function renderPromos(row){
   const all=productPromos(state.product), block=$('#promoBlock');
@@ -699,6 +725,12 @@ function renderPromos(row){
   if(crossHalf){
     state.promoId=promoKey(crossHalf);
     state.customerType='타사보상';
+  }else if(state.month==='2026-12'){
+    const auto=decemberHalfPromo(row);
+    if(auto&&state.promoOptOut!==promoKey(auto)){
+      state.promoId=promoKey(auto);
+      if(state.customerType!=='전체')state.customerType=auto.customerType;
+    }
   }
   $('#customerTypes').innerHTML=types.map(t=>{
     const forType=eligible.filter(x=>x.customerType===t);
@@ -707,7 +739,9 @@ function renderPromos(row){
   }).join('');
   document.querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{
     state.customerType=b.dataset.customer;
-    state.promoId=null;state.commissionType=null;
+    if(state.month!=='2026-12'||state.customerType!=='전체'){
+      state.promoId=null;state.promoOptOut=null;state.commissionType=null;
+    }
     const linked={'신규':'신규','재구독':'재구독','타사보상':'타사보상','크로스/재구독':'재구독'}[state.customerType];
     if(linked&&eligibleRateTypes(chosenFinalRate(selectedRow())).includes(linked))state.rateCustomer=linked;
     renderFinalRates(selectedRow());renderPromos(selectedRow());renderFrameAddon(selectedRow());updatePrice();
@@ -722,7 +756,9 @@ function renderPromos(row){
     if(!matched.some(x=>promoKey(x)===k)) return; // never apply an incompatible offer
     // 타사보상 5개월 혜택은 필수 자동 적용: 카드 재클릭으로 누락되지 않게 보호.
     const fixed=automaticCrossHalfPromo(selectedRow());
-    state.promoId=(fixed&&promoKey(fixed)===k)?k:(state.promoId===k?null:k);
+    const wasActive=state.promoId===k;
+    state.promoId=(fixed&&promoKey(fixed)===k)?k:(wasActive?null:k);
+    state.promoOptOut=state.month==='2026-12'&&wasActive&&!state.promoId?k:null;
     state.commissionType=null;
     const selectedOffer=matched.find(x=>promoKey(x)===state.promoId);
     if(selectedOffer){
@@ -776,6 +812,11 @@ function updatePrice(){
   // Promo commission uses before-half base; non-half promo uses stated monthly rate.
   const apply=p?(Number((p.discountMonths&&p.basePriceInPromo)?p.basePriceInPromo:p.promoPrice)||0):Number(finalAmount||0);
   $('#applyPrice').textContent=apply?fmt(apply):'-';
+  const isDecemberHalf=state.month==='2026-12'&&p?.discountMonths>0&&p.promoPrice>0;
+  $('#finalRateLabel').textContent=isDecemberHalf?`첫 ${p.discountMonths}개월 월 구독료`:'선택 구독료';
+  $('#finalRatePrice').textContent=isDecemberHalf?fmt(p.promoPrice):(finalAmount?fmt(finalAmount):'-');
+  $('#finalRateAfter').classList.toggle('hidden',!isDecemberHalf);
+  $('#finalRateAfterPrice').textContent=isDecemberHalf?fmt(p.priceAfterDiscount||p.basePriceInPromo):'-';
   if(p){
     const parts=[`${promoMonthText()} 프로모션 · ${p.promoName}`];
     if(p.discountMonths){
@@ -906,7 +947,7 @@ function updateCommission(){
 function openSheet(id){
   state.product=products.find(p=>p.apiId===id);
   state.sel={management:'셀프형',contractYears:6};
-  state.customerType='전체'; state.rateCustomer=null; state.promoId=null;state.commissionType=null;state.frameProductId=null;state.frameEnabled=false;state.frameHalfOptOut=false;
+  state.customerType=state.month==='2026-12'?null:'전체'; state.rateCustomer=null; state.promoId=null;state.promoOptOut=null;state.commissionType=null;state.frameProductId=null;state.frameEnabled=false;state.frameHalfOptOut=false;
   renderCalc(); $('#sheet').classList.remove('hidden'); $('#backdrop').classList.remove('hidden'); document.body.style.overflow='hidden';
 }
 function toast(m){const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.tm); toast.tm=setTimeout(()=>t.classList.remove('show'),1300);}
