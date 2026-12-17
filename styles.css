@@ -475,9 +475,21 @@ button,input{font:inherit}.app{max-width:900px;margin:auto;padding:14px 18px 80p
 @media(max-width:480px){.card-actions{gap:5px}.card-actions .review-entry{padding-inline:5px;font-size:12px}.review-dialog-head h2{font-size:17px}.review-modes button{padding:8px 9px;font-size:12px}.product-review-dialog{width:calc(100% - 16px);border-radius:18px}}
 
 .review-photo-link{border:0;padding:0;cursor:zoom-in;width:100%}
-.review-photo-overlay{position:absolute;inset:0;z-index:2;background:#101c2bfa;display:flex;align-items:center;justify-content:center;padding:48px 12px 12px;box-sizing:border-box}
-.review-photo-overlay img{max-width:100%;max-height:100%;object-fit:contain}
-.review-photo-close{position:absolute;right:12px;top:10px;background:#fff;color:#1a354a;border:0;border-radius:10px;padding:9px 13px;font-weight:800;cursor:pointer}
+.product-review-dialog.review-viewer-open{height:min(90vh,760px);height:min(90dvh,760px)}
+.review-photo-overlay{position:absolute;inset:0;z-index:2;background:#101c2b;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:12px;box-sizing:border-box;color:#fff}
+.review-photo-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.review-photo-count{font-size:13px;line-height:1.5;font-weight:800;color:#e6edf4}
+.review-photo-close{flex:none;background:#fff;color:#1a354a;border:0;border-radius:10px;padding:11px 13px;min-height:44px;font-weight:800;cursor:pointer}
+.review-photo-stage{min-height:0;min-width:0;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.review-slide-image{width:100%;height:100%;min-height:0;max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.review-photo-stage [hidden]{display:none!important}
+.review-photo-arrow{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid #ffffff6b;border-radius:50%;background:#0d162cc4;color:white;font-size:38px;font-family:system-ui,sans-serif;font-weight:600;line-height:1;cursor:pointer;box-shadow:0 2px 12px #0004}
+.review-photo-prev{left:4px}.review-photo-next{right:4px}
+.review-photo-arrow:disabled{opacity:.27;cursor:default}
+.review-photo-arrow:focus-visible,.review-photo-close:focus-visible{outline:3px solid #77cfff;outline-offset:2px}
+.review-photo-status{min-height:20px;text-align:center;color:#d6e5f5;font-size:12px;line-height:1.5;padding:2px 0 4px}
+.review-photo-load-error{font-size:14px;text-align:center;color:#e6edf4;padding:18px 48px}
+@media(max-width:480px){.review-photo-overlay{padding:10px;gap:8px}.review-photo-count{font-size:12px}.review-photo-arrow{width:44px;height:44px;font-size:34px}.review-photo-prev{left:1px}.review-photo-next{right:1px}}
 
 /* V6.14.1: immediate review alternatives on load, empty, and error states */
 .review-alternatives{border:1px solid #d6e4ec;border-radius:14px;background:#f5f9fc;padding:12px;margin:12px 0 4px;display:flex;flex-direction:column;gap:7px}
