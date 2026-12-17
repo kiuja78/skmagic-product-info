@@ -482,3 +482,8 @@ button,input{font:inherit}.app{max-width:900px;margin:auto;padding:14px 18px 80p
 /* V6.14.1: immediate review alternatives on load, empty, and error states */
 .review-alternatives{border:1px solid #d6e4ec;border-radius:14px;background:#f5f9fc;padding:12px;margin:12px 0 4px;display:flex;flex-direction:column;gap:7px}
 .review-alternatives>strong{font-size:13px;color:#285b7b}.review-alternatives small{color:#52667a;font-size:11px;line-height:1.5}.review-alternatives .review-source-link{margin:0;padding:10px 12px;border:1px solid #d4e1ea;border-radius:9px;background:#fff;font-size:13px;line-height:1.35;font-weight:750;text-decoration:none}.review-alternatives .review-source-link:focus-visible{outline:3px solid #3283cc;outline-offset:2px}
+
+/* 12월 약정·고객유형별 할인기간 요약: 모바일에서 금액 범위를 잘리지 않도록 줄바꿈 허용. */
+.promo-mini.dec-promo-mini{flex-wrap:wrap;gap:3px 8px;align-items:flex-start}
+.promo-mini.dec-promo-mini span{min-width:0;overflow-wrap:anywhere}
+.promo-mini.dec-promo-mini strong{white-space:normal;margin-left:auto;text-align:right}
