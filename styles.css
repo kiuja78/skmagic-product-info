@@ -478,3 +478,7 @@ button,input{font:inherit}.app{max-width:900px;margin:auto;padding:14px 18px 80p
 .review-photo-overlay{position:absolute;inset:0;z-index:2;background:#101c2bfa;display:flex;align-items:center;justify-content:center;padding:48px 12px 12px;box-sizing:border-box}
 .review-photo-overlay img{max-width:100%;max-height:100%;object-fit:contain}
 .review-photo-close{position:absolute;right:12px;top:10px;background:#fff;color:#1a354a;border:0;border-radius:10px;padding:9px 13px;font-weight:800;cursor:pointer}
+
+/* V6.14.1: immediate review alternatives on load, empty, and error states */
+.review-alternatives{border:1px solid #d6e4ec;border-radius:14px;background:#f5f9fc;padding:12px;margin:12px 0 4px;display:flex;flex-direction:column;gap:7px}
+.review-alternatives>strong{font-size:13px;color:#285b7b}.review-alternatives small{color:#52667a;font-size:11px;line-height:1.5}.review-alternatives .review-source-link{margin:0;padding:10px 12px;border:1px solid #d4e1ea;border-radius:9px;background:#fff;font-size:13px;line-height:1.35;font-weight:750;text-decoration:none}.review-alternatives .review-source-link:focus-visible{outline:3px solid #3283cc;outline-offset:2px}
