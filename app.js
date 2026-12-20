@@ -226,13 +226,14 @@ const SHARED_OFFICIAL_DETAILS={
   'WPU-B710F':'WPU-B700F (NANO)', // 문서명: WPUB700FRENW,WPUB710FRENW
   'ACL-22C1ASKOB':'ACL-22C1A' // 디 아트 ACL-22C 제품군 공용 문서
 };
+const NAMUHX_A1_DETAIL='https://www.namuhx.com/a1';
 function officialDetailUrl(p){
   if(!p)return '';
+  if(p.model==='WRB-NAMUX')return NAMUHX_A1_DETAIL;
   const shared=SHARED_OFFICIAL_DETAILS[p.model];
   const sharedProduct=shared?products.find(x=>x.model===shared):null;
   const url=p.officialDetailUrl||sharedProduct?.officialDetailUrl||'';
-  // 공식 SK매직 웹기술서만 허용합니다. 나무엑스는 브랜드 공식몰의 특정 A1 제품 상세 링크만 예외적으로 허용합니다.
-  if(p.model==='WRB-NAMUX' && url==='https://www.namuhx.com/goods/goods_view_plan.php?goodsNo=1000000017') return url;
+  // 일반 제품은 공식 SK매직 웹기술서 또는 검증된 내부 상세만 허용합니다.
   if(p.model==='BID-060N' && p.localDetailUrl==='?productDetail=BID-060N') return p.localDetailUrl;
   return /^https:\/\/ebookimage\.skmagic\.com\/images\/.+\.html(?:[?#].*)?$/i.test(url)?url:'';
 }
@@ -1035,11 +1036,11 @@ function reviewButton(label,fn,disabled=false){const b=reviewNode('button','',la
 function reviewModelKey(value){return String(value||'').trim().toUpperCase().replace(/[\s-]/g,'');}
 function reviewModelCode(value){return String(value||'').replace(/\s*\([^)]*\)\s*$/,'').trim();}
 function reviewOfficialProduct(p){
+  if(p?.model==='WRB-NAMUX')return NAMUHX_A1_DETAIL;
   const raw=p?.officialMallUrl||'';
   try{
     const u=new URL(raw);
     if(u.protocol==='https:'&&['www.skmagic.com','m.skmagic.com','skmagic.com'].includes(u.hostname)&&u.pathname==='/goods/indexGoodsDetail'&&/^G\d+$/.test(u.searchParams.get('goodsId')||''))return u.href;
-    if(p.model==='WRB-NAMUX'&&u.hostname==='www.namuhx.com'&&u.pathname==='/goods/goods_view_plan.php'&&u.searchParams.get('goodsNo')==='1000000017')return u.href;
   }catch(_){}
   // A recorded goods ID is allowed; never generate one from the product's internal API ID.
   if(/^G\d+$/.test(p?.officialMallGoodsId||''))return 'https://www.skmagic.com/goods/indexGoodsDetail?goodsId='+p.officialMallGoodsId;
@@ -1048,6 +1049,7 @@ function reviewOfficialProduct(p){
 function reviewGoodsId(url){try{return new URL(url).searchParams.get('goodsId')||'';}catch(_){return '';}}
 function findProductReview(p){
   if(!p)return null;
+  if(p.model==='WRB-NAMUX')return {namuhx:true,api:'',model:p.model,official:NAMUHX_A1_DETAIL,officialProduct:NAMUHX_A1_DETAIL,query:'나무엑스 A1 사용 후기'};
   const model=reviewModelCode(p.model),key=reviewModelKey(model);
   const known=productReviewMap[key];
   // The standard 115SN is a 115-series variant. Keep related reviews explicitly labelled.
@@ -1057,7 +1059,7 @@ function findProductReview(p){
   const official=source?.official||officialProduct;
   const goodsId=reviewGoodsId(officialProduct);
   const shared=key==='WPUIAC425';
-  return {api:source?.api||(p.model==='WRB-NAMUX'?'':model),official,officialProduct,goodsId,saved:source?.saved||[],
+  return {api:source?.api||model,official,officialProduct,goodsId,saved:source?.saved||[],
     confirmed:!!source,related:!!related,shared,model,
     query:[p.model==='WRB-NAMUX'?'나무엑스':'SK매직',model,p.title,'사용 후기'].filter(Boolean).join(' ')};
 }
@@ -1249,6 +1251,30 @@ function appendReviewSource(box,label,url){
   if(!/^https:\/\//i.test(url||''))return;
   const a=reviewNode('a','review-source-link',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);
 }
+// NAMUHX uses its own official website, not the SK Magic review API. Keep
+// manufacturer-published customer stories and external video reviews separate.
+const NAMUHX_REVIEW_SOURCES=[
+  {title:'외출 중 집 안 확인·가족과 대화한 고객 사례',source:'나무엑스 공식 고객 후기 · 2026.10.14',body:'라이브뷰로 주방 상황을 확인하거나 떨어져 있는 가족과 대화하고, 부모님 안부를 살핀 고객들의 활용 사례를 브랜드가 정리했습니다.',label:'공식 고객 후기 원문 보기 ↗',url:'https://www.namuhx.com/robot-together/stories/15ab33c1-beff-4e17-80fd-7c8397dbbc82',backup:'https://www.namuhx.com/robot-together/stories'},
+  {title:'집에서 직접 사용해 본 A1 에어솔루션',source:'서울리안 SEOULiAN · 2025.11.06 · 유료 광고 포함',body:'가정에서 사용하며 이동 공기청정과 AI 음성 기능을 시연하고, 활용 상황과 유의점을 설명하는 영상입니다.',label:'실사용 체험 영상 보기 ↗',url:'https://www.youtube.com/watch?v=Ebl5aPMtGoM'},
+  {title:'나무엑스 A1 설치 및 기능 리뷰',source:'MR엠알 · 2025.11.12 · 외부 체험 영상',body:'A1 설치와 공기청정, 웰니스 기능을 소개하는 제품 리뷰 영상입니다. 영상 제작 지원 여부는 원문 표시를 확인해 주세요.',label:'설치·기능 리뷰 영상 보기 ↗',url:'https://www.youtube.com/watch?v=WAvbPMivg4M'}
+];
+function renderNamuhxReviews(result){
+  result.append(reviewNode('p','review-message','나무엑스 A1 공식 고객 사례 및 외부 체험 후기입니다. 일반 SK매직몰 실시간 구매후기와는 별도입니다.'));
+  for(const item of NAMUHX_REVIEW_SOURCES){
+    const card=reviewNode('article','review-item');
+    card.append(reviewNode('strong','',item.title),reviewNode('small','',item.source),reviewNode('p','',item.body));
+    appendReviewSource(card,item.label,item.url);
+    if(item.backup)appendReviewSource(card,'공식 후기 목록에서 확인 ↗',item.backup);
+    result.append(card);
+  }
+  const links=reviewNode('section','review-alternatives');
+  links.append(reviewNode('strong','','제품 상세·추가 후기'));
+  appendReviewSource(links,'나무엑스 A1 공식 상세 보기 ↗',NAMUHX_A1_DETAIL);
+  appendReviewSource(links,'공식 나무엑스 이야기 전체 보기 ↗','https://www.namuhx.com/robot-together/stories');
+  const naver=new URL('https://search.naver.com/search.naver');naver.searchParams.set('query','나무엑스 A1 사용 후기');
+  appendReviewSource(links,'네이버 사용 후기 검색 ↗',naver.href);
+  result.append(links);
+}
 function renderProductReviews(){
   const session=productReviewSession;if(!session)return;
   closeReviewPhoto(false);
@@ -1257,6 +1283,7 @@ function renderProductReviews(){
   const {record,page}=session;
   result.replaceChildren();modes.replaceChildren();
   if(!record)return;
+  if(record.namuhx){renderNamuhxReviews(result);return;}
   if(!record.api){
     result.append(reviewNode('p','review-message','이 제품의 공식몰 실시간 후기는 아직 연동되지 않았습니다.'));
     appendReviewAlternatives(result,record);return;
