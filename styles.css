@@ -499,3 +499,25 @@ button,input{font:inherit}.app{max-width:900px;margin:auto;padding:14px 18px 80p
 .promo-mini.dec-promo-mini{flex-wrap:wrap;gap:3px 8px;align-items:flex-start}
 .promo-mini.dec-promo-mini span{min-width:0;overflow-wrap:anywhere}
 .promo-mini.dec-promo-mini strong{white-space:normal;margin-left:auto;text-align:right}
+
+/* NAMUHX consultation-only detail hub; existing review dialog stays unchanged for other models. */
+.product-review-dialog.namuhx-hub{width:min(900px,calc(100% - 20px));height:90vh;height:90dvh}
+.namuhx-hub .review-dialog-inner{height:100%;max-height:100%}
+.namuhx-hub .review-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 14px 8px;flex-shrink:0}
+.namuhx-hub .review-modes button{min-height:43px;text-align:center;font-size:14px}
+.namuhx-hub .review-results{flex:1;padding:10px 14px 20px;overflow:auto}
+.namuhx-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;color:#52667a;font-size:12px}
+.namuhx-intro p{margin:0}.namuhx-intro .review-source-link{margin:0;white-space:nowrap}
+.namuhx-section-select{width:100%;min-height:44px;color:#21364d;font-size:14px;font-weight:700;background:#f4f8fb;border:1px solid #d4e1ea;border-radius:10px;padding:10px;margin-bottom:10px}
+.namuhx-detail-section{margin:0 0 18px;scroll-margin-top:6px;border-radius:12px;overflow:hidden;border:1px solid #dde7ef;background:#fff}
+.namuhx-detail-section h3,.namuhx-review-heading,.namuhx-video-card h3{font-size:17px;line-height:1.4;margin:0;padding:12px 14px;color:#20354b}
+.namuhx-detail-image{display:block;width:100%;height:auto;max-width:none;border:0}
+.namuhx-section-video{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}
+.namuhx-section-video button,.namuhx-video-list button{border:1px solid #cedce6;background:#fff;border-radius:10px;color:#285b7b;font-size:13px;font-weight:750;min-height:44px;padding:10px 12px;cursor:pointer}
+.namuhx-video-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.namuhx-video-list button[aria-pressed=true]{background:#285b7b;color:white;border-color:#285b7b}
+.namuhx-video-card{border:1px solid #dde7ef;border-radius:12px;overflow:hidden;background:#fff;margin:10px 0}
+.namuhx-video{display:block;width:100%;max-height:60dvh;min-height:150px;aspect-ratio:16/9;background:#000}
+.namuhx-video-card .review-source-link,.namuhx-media-error{padding:8px 14px;margin:0;font-size:13px}
+.namuhx-media-error{background:#f2f6f9;color:#52667a}
+@media(max-width:480px){.product-review-dialog.namuhx-hub{width:calc(100% - 12px);height:94dvh;max-height:94dvh}.namuhx-hub .review-results{padding:8px 9px 14px}.namuhx-hub .review-modes{padding:8px 9px 6px}.namuhx-hub .review-modes button{font-size:13px;padding:8px 4px}.namuhx-video-list{grid-template-columns:1fr}}
