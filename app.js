@@ -239,16 +239,17 @@ function officialDetailUrl(p){
 }
 function officialButtonText(p,long=false){
   if(p?.model==='BID-060N' && p.localDetailUrl)return long?'제품 상세 안내 ↗':'제품 상세';
-  return officialDetailUrl(p)?(p?.model==='WRB-NAMUX'?(long?'나무엑스 공식 제품상세 ↗':'공식 상세'):(long?'SK매직 공식 제품상세 ↗':'공식 상세')):'상세자료 미등록';
+  return officialDetailUrl(p)?(p?.model==='WRB-NAMUX'?(long?'나무엑스 공식 제품상세':'공식 상세'):(long?'SK매직 공식 제품상세 ↗':'공식 상세')):'상세자료 미등록';
 }
 function setOfficialButton(btn,p,long=false){
   const url=officialDetailUrl(p);
   btn.disabled=!url;
   btn.textContent=officialButtonText(p,long);
-  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 브랜드 공식 제품 상세페이지 열기':p?.model==='BID-060N'?'제품 상세 안내 열기 (공식 웹기술서 미확인)':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
+  btn.title=url?(p?.model==='WRB-NAMUX'?'나무엑스 제품 상세·리뷰·영상 보기':p?.model==='BID-060N'?'제품 상세 안내 열기 (공식 웹기술서 미확인)':'공식몰 메뉴 없이 제품별 상세 웹기술서 열기'):'제품별 공식 웹기술서 링크가 확인되지 않았습니다';
 }
 function openOfficial(id){
   const p=products.find(x=>x.apiId===id);
+  if(p?.model==='WRB-NAMUX'){openProductReviews(p,'details');return;}
   const url=officialDetailUrl(p);
   if(url) window.open(url,'_blank','noopener,noreferrer');
   else toast('이 모델의 공식 상세 웹기술서는 아직 등록되지 않았습니다.');
@@ -1095,14 +1096,17 @@ function reviewScopeNote(record){
   if(record.shared)return 'WPU-IAC425 모델군 공통 후기입니다. 일반형과 PSG 제품은 디자인·구성이 다를 수 있습니다.';
   return '';
 }
-function openProductReviews(p){
+function openProductReviews(p,initialMode='list'){
   if(!p)return;
   const dlg=document.getElementById('productReviewDialog');if(!dlg)return;
   if(!dlg.open){productReviewPreviousFocus=document.activeElement;productReviewPreviousOverflow=document.body.style.overflow;dlg.showModal();document.body.style.overflow='hidden';}
-  productReviewSession={p,record:findProductReview(p),mode:'list',page:1};
+  const isNamuhx=p.model==='WRB-NAMUX';
+  dlg.classList.toggle('namuhx-hub',isNamuhx);
+  dlg.querySelector('.review-dialog-head small').textContent=isNamuhx?'NAMUHX · 제품 안내':'SK MAGIC · 사용 후기';
+  productReviewSession={p,record:findProductReview(p),mode:isNamuhx?(initialMode==='details'?'details':'reviews'):'list',page:1};
   document.getElementById('productReviewHeading').textContent=p.title||p.model;
   document.getElementById('productReviewModel').textContent=p.model||'';
-  renderProductReviews();
+  renderProductReviews();document.getElementById('productReviewResults').scrollTop=0;
 }
 function closeProductReviews(){
   const dlg=document.getElementById('productReviewDialog');
@@ -1111,6 +1115,8 @@ function closeProductReviews(){
 function finishProductReviews(){
   productReviewSeq++;productReviewSession=null;
   closeReviewPhoto(false);
+  document.getElementById('productReviewDialog')?.classList.remove('namuhx-hub');
+  document.getElementById('productReviewResults')?.querySelectorAll('video').forEach(v=>v.pause());
   document.getElementById('productReviewResults')?.replaceChildren();
   document.getElementById('productReviewModes')?.replaceChildren();
   document.body.style.overflow=productReviewPreviousOverflow;
@@ -1275,15 +1281,223 @@ function renderNamuhxReviews(result){
   appendReviewSource(links,'네이버 사용 후기 검색 ↗',naver.href);
   result.append(links);
 }
+
+// Original media served by the official NAMUHX product detail, organized for consultation.
+// Public review excerpts below are summaries of the 2026-12-21 visible official product reviews;
+// they are not a live API feed. Media remains hosted by NAMUHX.
+const NAMUHX_DETAIL_SECTIONS=[
+ [
+  "A1 핵심 소개",
+  [
+   "s01_01.06gnk88r3zyqi",
+   "s01_02.0dozr_h02l4_q"
+  ]
+ ],
+ [
+  "에어솔루션",
+  [
+   "s02_01.1rya2dhqclk8g",
+   "s02_02.0pvyzmxy9lgla",
+   "s02_03.3-1y3z58utvug",
+   "s02_04.2c5iasdp__id6",
+   "s02_05.0g9p35cilmv1e",
+   "s02_06.19r62v363-tdx",
+   "s02_07.0t2-tje4dvlno",
+   "s02_08.3-vhngjgsyziu",
+   "s02_09.112nayt2ri_j2",
+   "s02_10.3i1suecxwxp2k"
+  ],
+  [
+   0,
+   1
+  ]
+ ],
+ [
+  "세이프 케어",
+  [
+   "s03_01.0m0ry52fupva2",
+   "s03_02.1mud54dqfz272",
+   "s03_03.0f0-z7_ll859r"
+  ],
+  [
+   2
+  ]
+ ],
+ [
+  "라이브 뷰",
+  [
+   "s04_01.0e3lf_aj1u2xb",
+   "s04_02.2lmcy6i6sx35_",
+   "s04_03.3t-nroye14c9q",
+   "s04_04.2961l0ef4eeta"
+  ],
+  [
+   3
+  ]
+ ],
+ [
+  "바이탈사인 체크",
+  [
+   "s05_01.1d1u0l-9b1_t4",
+   "vital_slide_1.00jo_xt2sez53",
+   "vital_slide_2.04ci8nq1_ipx7",
+   "vital_slide_3.2j0_gxuq5r1ll",
+   "vital_slide_4.33_vetlwjgvbe",
+   "s05_02.0-t1karv7_mcr"
+  ],
+  [
+   4
+  ]
+ ],
+ [
+  "마이 헬스케어",
+  [
+   "s06_01.05bwig8ittq-f",
+   "s06_02.39kau5sdxxete",
+   "s06_03.3_46041f7e4qp",
+   "s06_04.0f-xuw9l986lz",
+   "s06_05.2t-80hu8h6wrs"
+  ]
+ ],
+ [
+  "AI 음성 대화",
+  [
+   "s07_01.27umldleqlp1z",
+   "s07_02.2m5j43jmdevno",
+   "ai_voice_slide_1.2m0myuk20go_j",
+   "ai_voice_slide_2.0p3q8fe23nthd",
+   "ai_voice_slide_3.390qokbym3c49",
+   "s07_03.07o03r0t08jg1",
+   "s07_04.1wt-tiga4--__",
+   "s07_05.3mv4oaa_jjxs7"
+  ]
+ ],
+ [
+  "팔로우미",
+  [
+   "s08_01.010jxxngcyg32",
+   "s08_02.42hecxgcombp7",
+   "s08_03.3reuphgkiba_d",
+   "s08_04.0_kmnt441lxbr"
+  ]
+ ],
+ [
+  "AI 컴패니언",
+  [
+   "s09_01.073sy_i-9u-9v",
+   "s09_02.3apv_ohusmkwa",
+   "s09_03.40z0f5v3f0v3g"
+  ]
+ ],
+ [
+  "정보 보안",
+  [
+   "s10_01.0xwfdhxofw8bi",
+   "security_01_open.3ge4t3q2dqg1d",
+   "security_02_closed.0-fb2oepzcmr2",
+   "security_03_closed.2olp9de20pjaf",
+   "security_04_closed.1e60hm8sjwv5h",
+   "security_05_closed.3elgne30kw56t",
+   "s10_02.1l0rqazz8_38y"
+  ]
+ ],
+ [
+  "제품 규격",
+  [
+   "s11_01.2o7m9slfle90f",
+   "s11_02.3dqq8b6_27zqx",
+   "s11_03.1wiohwc0--o74"
+  ]
+ ]
+];
+const NAMUHX_OFFICIAL_VIDEOS=[["에어솔루션","4/pdp_a1_air_solution.mp4"],["고정형 대비 청정 속도 비교","3/pdp_a1_rapid_air_purification.mp4"],["세이프 케어","3/pdp_a1_safecare.mp4"],["라이브 뷰","3/pdp_a1_live_view.mp4"],["바이탈사인 체크","2/pdp_a1_vital_sign_check.mp4"]];
+const NAMUHX_PRODUCT_REVIEWS=[["2026.12.20","이*완","냄새 제거 만족","냄새를 잘 잡고 작동 성능에 만족한다는 평가.",["2c6368b4-f8b6-43b1-b449-16b45b88b732/18451.jpg"]],["2026.12.18","배*정","여러 대 대신 한 대로 이동 청정","설치 전에는 걱정했으나 이동 청정이 편리했고, 기존 여러 대 대신 한 대로 관리하는 점과 설치 기사 설명이 만족스러웠다는 경험.",["e91aaf31-7737-42af-94d7-e6a36c23947e/4273.jpg"]],["2026.12.18","김*정","반려묘와 함께 사용","처음에는 고양이가 움직이는 로봇을 따라다녔으나 적응했으며, 몇 주 사용 후 만족한다는 평가.",["f5835d05-af24-4e3f-981f-a77868f47acd/20261218_171614.jpg"]],["2026.12.18","우*일","추천 후 설치 경험","추천을 받아 설치한 뒤 사용성과 재미에 만족했다는 후기.",["4bf11c47-f182-4d0f-a566-4dfcc19c21f4/IMG_3193.jpeg"]],["2026.12.17","이*희","공기 상태에 맞춘 이동 청정","공기 상태에 따라 이동하는 기능과 디자인이 마음에 들고, 크리스마스 스티커로 꾸몄다는 경험.",["eaa567b0-b54e-43db-b853-a37b2e257ba0/34619.jpg","488b7d74-5c62-4eb8-b8e7-17ccdb23b364/34607.jpg"]],["2026.12.17","김*정","1년 사용 경험","1년간 집 안 이동 청정과 라이브뷰 기능을 사용해 만족했다는 후기.",["29f41e7c-e188-4dff-b586-81ec1874d394/1797514432794938368990507820543.jpg","d32258f1-1dee-4c02-9bf5-64f4988c9900/1797514519575644215727981014628.jpg"]],["2026.12.17","박*규","이동 청정과 원격 확인","오염된 곳을 찾아 청정하는 기능과 라이브뷰를 통한 집 안 확인을 활용한다는 후기.",["b60943d3-9554-4ca7-8bdf-af1e17d696b9/IMG_9390.jpeg","0c192fd9-2090-44ba-b672-a20017afd392/IMG_9392.jpeg","bca8dab3-7c82-49d6-b3c4-84651c754b23/IMG_9391.jpeg"]],["2026.12.17","김*준","청정과 간단한 대화","공기 정화와 음성 대화를 통한 궁금증 해결이 편리했다는 후기.",["84659a49-b8a4-4b5e-b00a-98b42ae947f5/20261217_154032.jpg"]]];
+const NAMUHX_DETAIL_MEDIA='https://www.namuhx.com/_next/static/media/';
+const NAMUHX_DETAIL_DPL='?dpl=5c44b91e42883b5a5bd95bf2b5fbfd4bb04eb206';
+const NAMUHX_VIDEO_MEDIA='https://asset-prd.namuhx.com/mg/pdp_a1/';
+const NAMUHX_REVIEW_MEDIA='https://asset-prd.namuhx.com/public/';
+function namuhxDetailImage(name,alt){
+  const img=reviewNode('img','namuhx-detail-image');img.alt=alt;img.loading='lazy';img.decoding='async';
+  img.src=NAMUHX_DETAIL_MEDIA+name+'.webp'+NAMUHX_DETAIL_DPL;
+  img.onerror=()=>{const retry=reviewNode('p','namuhx-media-error','공식 이미지 연결이 원활하지 않습니다.');appendReviewSource(retry,'공식 상세 원문 보기 ↗',NAMUHX_A1_DETAIL);img.replaceWith(retry);};
+  return img;
+}
+function namuhxSwitch(mode,videoIndex){
+  if(!productReviewSession?.record?.namuhx)return;
+  productReviewSession.mode=mode;
+  if(videoIndex!=null)productReviewSession.videoIndex=videoIndex;
+  renderProductReviews();document.getElementById('productReviewResults').scrollTop=0;
+}
+function renderNamuhxDetail(result){
+  const intro=reviewNode('div','namuhx-intro');
+  intro.append(reviewNode('p','','공식 제품 이미지 · NAMUHX'));
+  appendReviewSource(intro,'공식 원문 ↗',NAMUHX_A1_DETAIL);result.append(intro);
+  const jump=reviewNode('select','namuhx-section-select');
+  jump.setAttribute('aria-label','제품 상세 기능 바로가기');
+  const blank=reviewNode('option','','기능 바로가기');blank.value='';jump.append(blank);
+  NAMUHX_DETAIL_SECTIONS.forEach(([title],i)=>{const option=reviewNode('option','',title);option.value=String(i);jump.append(option);});
+  jump.onchange=()=>{if(jump.value!=='')document.getElementById('namuhx-section-'+jump.value)?.scrollIntoView({block:'start'});jump.value='';};
+  result.append(jump);
+  NAMUHX_DETAIL_SECTIONS.forEach(([title,images,videoIds],i)=>{
+    const section=reviewNode('section','namuhx-detail-section');section.id='namuhx-section-'+i;
+    section.append(reviewNode('h3','',title));
+    if(videoIds?.length){const row=reviewNode('div','namuhx-section-video');videoIds.forEach(n=>row.append(reviewButton('▶ '+NAMUHX_OFFICIAL_VIDEOS[n][0]+' 영상',()=>namuhxSwitch('videos',n))));section.append(row);}
+    images.forEach((name,n)=>section.append(namuhxDetailImage(name,title+' 공식 설명 '+(n+1))));
+    result.append(section);
+  });
+  appendReviewSource(result,'공식 제품 원문 및 추가 인터랙션 ↗',NAMUHX_A1_DETAIL);
+}
+function renderNamuhxVideos(result){
+  result.append(reviewNode('p','review-message','공식 제품 상세 페이지에 수록된 기능 소개 영상 5편입니다.'));
+  const session=productReviewSession;
+  const index=Math.max(0,Math.min(NAMUHX_OFFICIAL_VIDEOS.length-1,session.videoIndex||0));
+  const playlist=reviewNode('div','namuhx-video-list');
+  NAMUHX_OFFICIAL_VIDEOS.forEach(([name],i)=>{
+    const b=reviewButton('▶ '+name,()=>namuhxSwitch('videos',i));b.setAttribute('aria-pressed',String(i===index));playlist.append(b);
+  });
+  result.append(playlist);
+  const [title,src]=NAMUHX_OFFICIAL_VIDEOS[index];const url=NAMUHX_VIDEO_MEDIA+src;
+  const card=reviewNode('section','namuhx-video-card');
+  card.append(reviewNode('h3','',title));
+  const v=reviewNode('video','namuhx-video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=url;v.setAttribute('aria-label',title+' 공식 제품 영상');
+  const error=reviewNode('p','namuhx-media-error','영상 재생이 원활하지 않으면 아래 원본 영상 링크를 이용하세요.');error.hidden=true;v.onerror=()=>{error.hidden=false;};
+  card.append(v,error);appendReviewSource(card,'공식 원본 영상 열기 ↗',url);result.append(card);
+}
+function renderNamuhxProductReviews(result){
+  const session=productReviewSession;
+  result.append(reviewNode('p','review-message','공식몰 제품리뷰 · 2026.12.21 확인 당시 전체 105건. 아래는 확인한 최신 후기 8건의 요약과 공식몰 고객 사진입니다. 실시간 전체 후기 연동은 아닙니다.'));
+  const urls=NAMUHX_PRODUCT_REVIEWS.flatMap(r=>r[4].map(s=>NAMUHX_REVIEW_MEDIA+s));
+  const ctx={session,mode:'namuhx-snapshot',initial:{page:1,urls,totalPages:1,rowCount:NAMUHX_PRODUCT_REVIEWS.length,pageSize:NAMUHX_PRODUCT_REVIEWS.length}};
+  let idx=0;
+  for(const [date,author,title,body,photos] of NAMUHX_PRODUCT_REVIEWS){
+    const card=reviewNode('article','review-item');card.append(reviewNode('strong','',title),reviewNode('small','',author+' · ★★★★★ 5/5 · '+date),reviewNode('p','',body));
+    const grid=reviewNode('div','review-photos');for(const src of photos)grid.append(reviewPhoto(NAMUHX_REVIEW_MEDIA+src,ctx,idx++));card.append(grid);
+    result.append(card);
+  }
+  const all=reviewNode('section','review-alternatives');all.append(reviewNode('strong','','공식몰 전체 리뷰'),reviewNode('small','','원문 제품 페이지에서 제품리뷰 탭을 선택하면 최신·전체 후기 및 정렬 기능을 이용할 수 있습니다.'));appendReviewSource(all,'공식 제품리뷰 원문 ↗',NAMUHX_A1_DETAIL);result.append(all);
+  const other=reviewNode('h3','namuhx-review-heading','추가 고객 사례 · 체험 후기');result.append(other);
+  renderNamuhxReviews(result);
+}
+function renderNamuhxHub(result,modes){
+  const session=productReviewSession;
+  const choices=[['details','제품 상세'],['reviews','제품 리뷰'],['videos','제품 영상']];
+  if(!choices.some(([mode])=>session.mode===mode))session.mode='reviews';
+  for(const [mode,label] of choices){const b=reviewButton(label,()=>namuhxSwitch(mode));b.setAttribute('aria-pressed',String(session.mode===mode));modes.append(b);}
+  if(session.mode==='details')renderNamuhxDetail(result);
+  else if(session.mode==='videos')renderNamuhxVideos(result);
+  else renderNamuhxProductReviews(result);
+}
+
 function renderProductReviews(){
   const session=productReviewSession;if(!session)return;
   closeReviewPhoto(false);
   const seq=++productReviewSeq;
   const result=document.getElementById('productReviewResults'),modes=document.getElementById('productReviewModes');
   const {record,page}=session;
+  result.querySelectorAll('video').forEach(v=>v.pause());
   result.replaceChildren();modes.replaceChildren();
   if(!record)return;
-  if(record.namuhx){renderNamuhxReviews(result);return;}
+  if(record.namuhx){renderNamuhxHub(result,modes);return;}
   if(!record.api){
     result.append(reviewNode('p','review-message','이 제품의 공식몰 실시간 후기는 아직 연동되지 않았습니다.'));
     appendReviewAlternatives(result,record);return;
