@@ -72,7 +72,7 @@ function renderPromoSummary(p){
   }
   const ps=productPromos(p);
   if(!ps.length) return '';
-  if(state.month==='2026-12'){
+  if(state.month>='2026-12'){
     const groups=new Map();
     for(const pr of ps){
       const key=JSON.stringify([pr.customerType,promoDisplayLabel(pr)]);
@@ -99,7 +99,7 @@ function renderPromoSummary(p){
     </div>`).join('')}</div>`;
 }
 function entry(p){return priceDB[String(p.apiId)]||{rows:[],memberships:[]};}
-function availableYears(p){return unique([...(state.month==='2026-12'?[]:entry(p).rows.map(r=>r.contractYears)),...tariffRows(p).map(r=>r.contractYears)]).sort((a,b)=>a-b);}
+function availableYears(p){return unique([...(state.month>='2026-12'?[]:entry(p).rows.map(r=>r.contractYears)),...tariffRows(p).map(r=>r.contractYears)]).sort((a,b)=>a-b);}
 function priceRange(p){
   const a=tariffRows(p).flatMap(r=>Object.values(r.pricesByCustomer||{})).filter(Boolean);
   if(!a.length)return '첨부 최종가격표 미확인';
@@ -447,7 +447,7 @@ function renderMattressPriceComparison(row){
     <p>연도를 누르면 해당 약정으로 변경됩니다. 굵은 금액은 현재 고객유형별 월 구독료이며, 취소선은 정상가입니다. 6개월 반값 등 프로모션은 아래에서 별도 확인하세요.</p>`;
   document.querySelectorAll('[data-mattress-year]').forEach(b=>b.onclick=()=>{
     state.sel.contractYears=Number(b.dataset.mattressYear);
-    state.promoId=null; state.promoOptOut=null; state.customerType=state.month==='2026-12'?null:'전체'; state.commissionType=null;
+    state.promoId=null; state.promoOptOut=null; state.customerType=state.month>='2026-12'?null:'전체'; state.commissionType=null;
     renderCalc();
   });
 }
@@ -627,7 +627,7 @@ function renderSelectors(){
   document.querySelectorAll('[data-dim]').forEach(b=>b.onclick=()=>{
     const key=b.dataset.dim; const raw=decodeURIComponent(b.dataset.val); const sample=rows.find(r=>String(r[key])===raw)?.[key];
     state.sel[key]=sample; const idx=dimensions.findIndex(x=>x[0]===key); dimensions.slice(idx+1).forEach(([k])=>delete state.sel[k]);
-    state.promoId=null; state.promoOptOut=null; state.customerType=state.month==='2026-12'?null:'전체';state.commissionType=null; renderCalc();
+    state.promoId=null; state.promoOptOut=null; state.customerType=state.month>='2026-12'?null:'전체';state.commissionType=null; renderCalc();
   });
 }
 function selectedRow(){
@@ -635,7 +635,7 @@ function selectedRow(){
   if(!rows.length) return null;
   return rows.find(r=>Object.entries(state.sel).every(([k,v])=>v===undefined||r[k]===v))||null;
 }
-function rowSummary(r){ if(!r) return ''; const a=[]; if(r.variant)a.push(r.variant); if(r.size)a.push(sizeLabel(r.size)); if(r.management)a.push(r.management); if(r.plan)a.push(String(r.plan).toUpperCase()); if(r.visitCycleMonths===0 && state.product?.category==='매트리스')a.push('무방문');else if(r.visitCycleMonths)a.push(`${r.visitCycleMonths}개월 주기`); if(r.contractYears)a.push(`의무 ${r.contractYears}년`); if(r.ownershipYears)a.push(`소유 ${r.ownershipYears}년`); return a.join(' · '); }
+function rowSummary(r){ if(!r) return ''; const a=[]; if(r.variant)a.push(r.variant); if(r.size)a.push(sizeLabel(r.size)); if(r.management)a.push(r.management); if(r.plan)a.push(String(r.plan).toUpperCase()); if(r.visitCycleMonths===0 && state.product?.category==='매트리스')a.push('무방문');else if(r.visitCycleMonths)a.push(`${r.visitCycleMonths}개월 주기`); if(r.contractYears)a.push(`의무 ${r.contractYears}년`); if(r.ownershipYears)a.push(`소유 ${r.ownershipYears}년`);if(state.month==='2027-01'&&r.contractMonths&&r.contractMonths!==r.contractYears*12)a.push(`계약 ${r.contractMonths}개월`); return a.join(' · '); }
 function renderMembership(){
   const m=entry(state.product).memberships||[],w=$('#membershipBlock');
   if(!m.length){w.classList.add('hidden'); return;}
@@ -649,6 +649,7 @@ function renderMembership(){
 function promoMatchesRow(p,row){
   if(!row) return false;
   if(p.promoSize && String(row.size)!==String(p.promoSize))return false;
+  if(p.promoVariant && String(row.variant||'')!==String(p.promoVariant))return false;
   if(p.promoPlan && String(row.plan||'')!==String(p.promoPlan))return false;
   if(p.contractYears!=null){
     if(row.contractYears==null || Number(p.contractYears)!==Number(row.contractYears)) return false;
@@ -672,7 +673,7 @@ function promoMatchesRow(p,row){
   if(/슈퍼싱글|\bSS\b/.test(String(p.note||'')) && row.size && row.size!=='SS') return false;
   return true;
 }
-function promoKey(p){return [p.page,p.sourceModel,p.customerType,p.managementType,p.contractYears,p.discountMonths,p.promoPrice].join('|');}
+function promoKey(p){return state.month==='2027-01'?p.promoSourceId:[p.page,p.sourceModel,p.customerType,p.managementType,p.contractYears,p.discountMonths,p.promoPrice].join('|');}
 function matchingPromos(row){
   return state.product ? productPromos(state.product).filter(p=>promoMatchesRow(p,row)):[];
 }
@@ -688,15 +689,15 @@ function automaticCrossHalfPromo(row){
   if(!base)return null;
   return matchingPromos(row).find(pr=>pr.customerType==='타사보상'&&
     Number(pr.discountMonths)===5&&Number(pr.basePriceInPromo)===base&&
-    pr.promoSourceId?.startsWith(state.month==='2026-12'?'december_cross_half/':'user_2026-11-02_cross_half/'))||null;
+    pr.promoSourceId?.startsWith(state.month==='2027-01'?'january_cross_half/':state.month==='2026-12'?'december_cross_half/':'user_2026-11-02_cross_half/'))||null;
 }
 function promoCardMarkup(p,active){
   const mainPrice=p.basePriceInPromo||p.promoPrice;
   const halfLabel=p.discountMonths&&p.basePriceInPromo?`(${p.discountMonths}개월 반값할인 ${fmt(p.promoPrice)})`:'';
-  const afterInfo=p.discountMonths&&p.priceAfterDiscount&&(state.month==='2026-12'||Number(p.priceAfterDiscount)!==Number(mainPrice))?`할인 종료 후 ${fmt(p.priceAfterDiscount)}`:'';
+  const afterInfo=p.discountMonths&&p.priceAfterDiscount&&(state.month>='2026-12'||Number(p.priceAfterDiscount)!==Number(mainPrice))?`할인 종료 후 ${fmt(p.priceAfterDiscount)}`:'';
   return `<button class="promo-card ${active?'active':''}" data-promo="${encodeURIComponent(promoKey(p))}" type="button"
     aria-pressed="${active}">
-      <h4>${p.promoName}${state.month==='2026-12'&&active?(p.customerType==='타사보상'?' · 자동 적용':' · 적용 중 (다시 누르면 해제)'):''}</h4>
+      <h4>${p.promoName}${state.month>='2026-12'&&active?(p.customerType==='타사보상'||state.month==='2027-01'?' · 자동 적용':' · 적용 중 (다시 누르면 해제)'):''}</h4>
       <div class="condition">${[p.customerType,p.managementType||'',p.contractYears?`의무 ${p.contractYears}년`:'' ].filter(Boolean).join(' · ')}</div>
       <div class="promo-main-row"><strong>${fmt(mainPrice)}</strong>${halfLabel?`<span>${halfLabel}</span>`:''}</div>
       <p>${[afterInfo,p.note||''].filter(Boolean).join(' · ') || '프로모션 적용 조건을 확인하세요.'}</p>
@@ -704,13 +705,13 @@ function promoCardMarkup(p,active){
 }
 // 12월 원본에 등록된 정확한 계약조건의 단품 반값만 자동 적용합니다.
 function decemberHalfPromo(row,type=state.rateCustomer){
-  if(state.month!=='2026-12'||!row||!['신규','재구독'].includes(type))return null;
+  if(state.month<'2026-12'||!row||!(state.month==='2027-01'?['신규','재구독','패키지','재구독패키지']:['신규','재구독']).includes(type))return null;
   const base=customerPrice(chosenFinalRate(row),type);
   if(!base)return null;
   const matches=matchingPromos(row).filter(pr=>pr.customerType===type&&
     Number(pr.discountMonths)>0&&Number(pr.basePriceInPromo)===base&&
     Number(pr.promoPrice)*2===base&&Number(pr.priceAfterDiscount)===base&&
-    pr.promoSourceId?.startsWith('프로모션(26년12월)/'));
+    pr.promoSourceId?.startsWith(state.month==='2027-01'?'january_half/':'프로모션(26년12월)/'));
   return matches.length===1?matches[0]:null;
 }
 function renderPromos(row){
@@ -727,9 +728,9 @@ function renderPromos(row){
   if(crossHalf){
     state.promoId=promoKey(crossHalf);
     state.customerType='타사보상';
-  }else if(state.month==='2026-12'){
+  }else if(state.month>='2026-12'){
     const auto=decemberHalfPromo(row);
-    if(auto&&state.promoOptOut!==promoKey(auto)){
+    if(auto&&(state.month==='2027-01'||state.promoOptOut!==promoKey(auto))){
       state.promoId=promoKey(auto);
       if(state.customerType!=='전체')state.customerType=auto.customerType;
     }
@@ -741,10 +742,10 @@ function renderPromos(row){
   }).join('');
   document.querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{
     state.customerType=b.dataset.customer;
-    if(state.month!=='2026-12'||state.customerType!=='전체'){
+    if(state.month<'2026-12'||state.customerType!=='전체'){
       state.promoId=null;state.promoOptOut=null;state.commissionType=null;
     }
-    const linked={'신규':'신규','재구독':'재구독','타사보상':'타사보상','크로스/재구독':'재구독'}[state.customerType];
+    const linked={'신규':'신규','재구독':'재구독','패키지':'패키지','재구독패키지':'재구독패키지','크로스':'크로스','타사보상':'타사보상','크로스/재구독':'재구독'}[state.customerType];
     if(linked&&eligibleRateTypes(chosenFinalRate(selectedRow())).includes(linked))state.rateCustomer=linked;
     renderFinalRates(selectedRow());renderPromos(selectedRow());renderFrameAddon(selectedRow());updatePrice();
   });
@@ -759,12 +760,12 @@ function renderPromos(row){
     // 타사보상 5개월 혜택은 필수 자동 적용: 카드 재클릭으로 누락되지 않게 보호.
     const fixed=automaticCrossHalfPromo(selectedRow());
     const wasActive=state.promoId===k;
-    state.promoId=(fixed&&promoKey(fixed)===k)?k:(wasActive?null:k);
-    state.promoOptOut=state.month==='2026-12'&&wasActive&&!state.promoId?k:null;
+    state.promoId=(state.month==='2027-01'||(fixed&&promoKey(fixed)===k))?k:(wasActive?null:k);
+    state.promoOptOut=state.month>='2026-12'&&wasActive&&!state.promoId?k:null;
     state.commissionType=null;
     const selectedOffer=matched.find(x=>promoKey(x)===state.promoId);
     if(selectedOffer){
-      const linked={'신규':'신규','재구독':'재구독'}[selectedOffer.customerType];
+      const linked={'신규':'신규','재구독':'재구독','패키지':'패키지','재구독패키지':'재구독패키지','크로스':'크로스','타사보상':'타사보상'}[selectedOffer.customerType];
       if(linked&&eligibleRateTypes(chosenFinalRate(selectedRow())).includes(linked))state.rateCustomer=linked;
     }
     renderFinalRates(selectedRow());renderPromos(selectedRow());renderFrameAddon(selectedRow());updatePrice();
@@ -794,7 +795,7 @@ function renderCalc(){
 }
 function updatePrice(){
   const r=selectedRow(), special=entry(state.product).rows.filter(x=>x.pricingType);
-  const extraPolicy=$('#decemberPolicyNote');if(extraPolicy){const notes=[];if(state.month==='2026-12'){if(r?.equipmentChangeHalfNote)notes.push(r.equipmentChangeHalfNote);if(/^ACL-(22C|20C)/.test(state.product.model))notes.push('원코크+/초소형/MEGA ICE/투워터와 패키지 시 정수기와 동일한 반값 기간 적용 (MC 전단 2쪽 · 해당 패키지 조건 별도 확인)');}extraPolicy.textContent=notes.join(' · ');extraPolicy.classList.toggle('hidden',!notes.length);}
+  const extraPolicy=$('#decemberPolicyNote');if(extraPolicy){const notes=[];if(state.month>='2026-12'){if(r?.equipmentChangeHalfNote)notes.push(r.equipmentChangeHalfNote);if((state.month==='2027-01'?/^ACL-22C/:/^ACL-(22C|20C)/).test(state.product.model))notes.push('원코크+/초소형/MEGA ICE/투워터와 패키지 시 정수기와 동일한 반값 기간 적용 (MC 전단 2쪽 · 해당 패키지 조건 별도 확인)');}if(state.month==='2027-01'&&r?.tarCompSource&&state.rateCustomer==='타사보상'){const confirmed=r.contractYears===5&&r.management==='방문형'&&[8029,8038,7893,7902,7675,7674,3451,7616,7856].includes(state.product.apiId);if(!confirmed)notes.push('타사보상: 제공받은 1월 엑셀 시트 기준 (표제 26.11월, 최종 전단 해당 조건 별도 미확인)');}extraPolicy.textContent=notes.join(' · ');extraPolicy.classList.toggle('hidden',!notes.length);}
   const mall=mallBase(r);
   const sheetBase=state.month>='2026-11'?chosenFinalRate(r)?.sheetBasePrice:0;
   // 11월 매트리스/프레임의 '정상 구독료'는 첨부 엑셀 G열의 계약조건별 정상가입니다.
@@ -803,8 +804,8 @@ function updatePrice(){
   const exactMattressNormal=state.month>='2026-11' && state.product?.category==='매트리스'
     ? Number(chosenFinalRate(r)?.sheetNormalPrice||0):0;
   const isNovSlim=state.month>='2026-11' && ['WPU-TDC104','WPU-TDF104','WPU-TDC114','WPU-TDF114'].includes(state.product?.model);
-  const mainBase=state.month==='2026-12'?(exactMattressNormal||sheetBase||0):isNovSlim?Number(sheetBase||0):(exactMattressNormal||mall||sheetBase||0);
-  $('#officialPriceLabel').textContent=isNovSlim?`${promoMonthText()} 계약별 기준구독료 · 원본`:exactMattressNormal?`${promoMonthText()} 정상 구독료 · 매트리스 원본`:state.month==='2026-12'&&sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:mall&&state.month!=='2026-12'?'기본구독료 · SK매직몰 참고':sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:'기본구독료 · SK매직몰 미확인';
+  const mainBase=state.month>='2026-12'?(exactMattressNormal||sheetBase||0):isNovSlim?Number(sheetBase||0):(exactMattressNormal||mall||sheetBase||0);
+  $('#officialPriceLabel').textContent=isNovSlim?`${promoMonthText()} 계약별 기준구독료 · 원본`:exactMattressNormal?`${promoMonthText()} 정상 구독료 · 매트리스 원본`:state.month>='2026-12'&&sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:mall&&state.month<'2026-12'?'기본구독료 · SK매직몰 참고':sheetBase?`${promoMonthText()} 기준구독료 · 원본 요금표`:'기본구독료 · SK매직몰 미확인';
   $('#officialPrice').textContent=mainBase?fmt(mainBase):'-';
   $('#officialPrice').classList.toggle('base-price-strike',!!mainBase);
   $('#officialSummary').textContent=exactMattressNormal&&sheetBase?`기준구독료 ${fmt(sheetBase)} · 고객유형별 금액은 아래에서 선택`:'';
@@ -814,7 +815,7 @@ function updatePrice(){
   // Promo commission uses before-half base; non-half promo uses stated monthly rate.
   const apply=p?(Number((p.discountMonths&&p.basePriceInPromo)?p.basePriceInPromo:p.promoPrice)||0):Number(finalAmount||0);
   $('#applyPrice').textContent=apply?fmt(apply):'-';
-  const isDecemberHalf=state.month==='2026-12'&&p?.discountMonths>0&&p.promoPrice>0;
+  const isDecemberHalf=state.month>='2026-12'&&p?.discountMonths>0&&p.promoPrice>0;
   $('#finalRateLabel').textContent=isDecemberHalf?`첫 ${p.discountMonths}개월 월 구독료`:'선택 구독료';
   $('#finalRatePrice').textContent=isDecemberHalf?fmt(p.promoPrice):(finalAmount?fmt(finalAmount):'-');
   $('#finalRateAfter').classList.toggle('hidden',!isDecemberHalf);
@@ -859,7 +860,7 @@ function syncCommissionDefaults(r){
   const policy=referencePolicy||{}, years=r?.contractYears;
   const contract=r?.sheetContractMultipliersByCustomer?.[state.rateCustomer]??r?.sheetContractMultiplier??policy.termMultiplier?.[String(years)];
   const profit=suggestedProfitMultiplier(state.product);
-  const profitValue=r?.sheetProfitMultipliersByCustomer?.[state.rateCustomer]??r?.sheetProfitMultiplier??(state.month==='2026-12'&&r?.sheetCommissionByCustomer?.[state.rateCustomer]===0?0:profit.value);
+  const profitValue=r?.sheetProfitMultipliersByCustomer?.[state.rateCustomer]??r?.sheetProfitMultiplier??(state.month>='2026-12'&&r?.sheetCommissionByCustomer?.[state.rateCustomer]===0?0:profit.value);
   if(!state.commissionType)state.commissionType=commissionTypeDefault();
   const sheetType=state.rateCustomer;
   const payout=(r?.sheetPayoutRates && r.sheetPayoutRates[sheetType]!=null)?r.sheetPayoutRates[sheetType] : policy.rateByType?.[state.commissionType];
@@ -949,7 +950,7 @@ function updateCommission(){
 function openSheet(id){
   state.product=products.find(p=>p.apiId===id);
   state.sel={management:'셀프형',contractYears:6};
-  state.customerType=state.month==='2026-12'?null:'전체'; state.rateCustomer=null; state.promoId=null;state.promoOptOut=null;state.commissionType=null;state.frameProductId=null;state.frameEnabled=false;state.frameHalfOptOut=false;
+  state.customerType=state.month>='2026-12'?null:'전체'; state.rateCustomer=null; state.promoId=null;state.promoOptOut=null;state.commissionType=null;state.frameProductId=null;state.frameEnabled=false;state.frameHalfOptOut=false;
   renderCalc(); $('#sheet').classList.remove('hidden'); $('#backdrop').classList.remove('hidden'); document.body.style.overflow='hidden';
 }
 function toast(m){const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.tm); toast.tm=setTimeout(()=>t.classList.remove('show'),1300);}
@@ -1014,6 +1015,10 @@ if(localStorage.getItem('sk_release_month_migrated')!=='2026-12'){
   state.month='2026-12';
   localStorage.setItem('sk_selected_month','2026-12');
   localStorage.setItem('sk_release_month_migrated','2026-12');
+}
+if(DEFAULT_MONTH==='2027-01'&&localStorage.getItem('sk_release_2027_01_migrated')!=='yes'){
+  if(state.month==='2026-12'||!localStorage.getItem('sk_selected_month'))state.month='2027-01';
+  localStorage.setItem('sk_release_2027_01_migrated','yes');
 }
 loadMonth(state.month);
 renderMonthSelect();
