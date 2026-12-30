@@ -66,7 +66,9 @@ if(media.addEventListener)media.addEventListener('change',sync);else if(media.ad
 window.addEventListener('pageshow',sync);
 sync();
 if(mobile&&!installed()&&!hasSeen()){
-  setTimeout(()=>{if(!hasSeen()&&!installed()&&!installedHere&&!document.querySelector('dialog[open]')&&document.getElementById('sheet')?.classList.contains('hidden'))open()},1100);
+  const promptAfterIntro=()=>{setTimeout(()=>{if(!document.documentElement.classList.contains('sk-intro-active')&&!hasSeen()&&!installed()&&!installedHere&&!document.querySelector('dialog[open]')&&document.getElementById('sheet')?.classList.contains('hidden'))open()},1100)};
+  if(document.documentElement.classList.contains('sk-intro-active'))document.addEventListener('sk:intro-ended',promptAfterIntro,{once:true});
+  else promptAfterIntro();
 }
 // Online-first: updates never delete calculation history or require reinstall.
 const updateEntry=$('skUpdateEntry'),updateBtn=$('skUpdateReload');

@@ -1,6 +1,6 @@
 /* SK 스마트 계산기: online-first, no stale price or commission data */
 'use strict';
-const RELEASE='6.14.0';
+const RELEASE='6.15.1';
 self.addEventListener('install',()=>{ /* no cached business data */ });
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
 self.addEventListener('message',event=>{if(event.data?.type==='SK_ACTIVATE_UPDATE')self.skipWaiting()});
