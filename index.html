@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7fbff">
-  <title>SK 스마트 계산기 V6.15.1</title>
+  <title>SK 스마트 계산기 V6.16.0</title>
   <meta name="application-name" content="SK 스마트 계산기">
   <meta name="apple-mobile-web-app-title" content="SK 스마트 계산기">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,10 @@
   <link rel="manifest" href="./site.webmanifest?v=6.14.0">
   <link rel="stylesheet" href="./styles.css?v=6.14.5">
   <link rel="stylesheet" href="./install.css?v=6.14.0">
-  <script defer src="./install.js?v=6.15.1"></script>
+  <link rel="stylesheet" href="./sk-site.css?v=6.16.0">
+  <script defer src="./sk-cloud.js?v=6.16.0"></script>
+  <script defer src="./sk-site.js?v=6.16.0"></script>
+  <script defer src="./install.js?v=6.16.0"></script>
 <style>
   #skIntro[hidden]{display:none!important}
   html.sk-intro-active,html.sk-intro-active body{overflow:hidden!important;overscroll-behavior:none}
@@ -54,18 +57,22 @@
   'use strict';
   var intro=document.getElementById('skIntro'), video=document.getElementById('skIntroVideo');
   var skip=document.getElementById('skIntroSkip'), sound=document.getElementById('skIntroSound'), replay=document.getElementById('skIntroPlay');
-  var key='sk_intro_2027_seen_v1',finished=false,loadTimer,watchdog;
+  var key='sk_intro_2027_seen_v1',finished=false,loadTimer,watchdog,started=false;
+  var root=document.documentElement;
+  function introEvent(reason){document.dispatchEvent(new CustomEvent("sk:intro-activity",{detail:reason}));}
+  function ready(){root.classList.remove("sk-intro-pending");document.dispatchEvent(new Event("sk:intro-ended"));}
   // Avoid interrupting a direct product-detail link or the same tab's refresh.
-  if(new URLSearchParams(location.search).has('productDetail'))return;
-  try{if(sessionStorage.getItem(key)==='1')return;}catch(e){}
-  function finish(){
+  var eligible=!new URLSearchParams(location.search).has('productDetail');
+  try{if(sessionStorage.getItem(key)==='1')eligible=false;}catch(e){}
+  if(eligible)root.classList.add('sk-intro-pending');
+  function finish(reason){
     if(finished)return;
     finished=true;
     clearTimeout(loadTimer);clearTimeout(watchdog);
     try{sessionStorage.setItem(key,'1');}catch(e){}
     video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
-    intro.hidden=true;document.documentElement.classList.remove('sk-intro-active');
-    document.dispatchEvent(new Event('sk:intro-ended'));
+    intro.hidden=true;root.classList.remove('sk-intro-active');
+    introEvent(reason||'intro_error');ready();
   }
   function start(){
     if(finished)return;
@@ -80,17 +87,17 @@
     sound.setAttribute('aria-label',video.muted?'영상 소리 켜기':'영상 소리 끄기');
   }
   // The skip button and failure recovery are installed before the video is requested.
-  skip.addEventListener('click',finish);
+  skip.addEventListener('click',function(){finish('intro_skip');});
   sound.addEventListener('click',function(){video.muted=!video.muted;soundLabel();if(video.paused)start();});
   replay.addEventListener('click',start);
-  video.addEventListener('ended',finish);
-  video.addEventListener('error',finish);
+  video.addEventListener('ended',function(){finish('intro_complete');});
+  video.addEventListener('error',function(){finish('intro_error');});
   video.addEventListener('playing',function(){clearTimeout(loadTimer);replay.hidden=true;});
   video.addEventListener('canplay',function(){clearTimeout(loadTimer);},{once:true});
   video.addEventListener('pause',function(){if(!finished&&!video.ended)replay.hidden=false;});
   document.addEventListener('keydown',function(e){
     if(finished||intro.hidden)return;
-    if(e.key==='Escape'){e.preventDefault();finish();}
+    if(e.key==='Escape'){e.preventDefault();finish('intro_skip');}
     if(e.key==='Tab'){
       var buttons=[sound,replay,skip].filter(function(b){return !b.hidden;});
       var i=buttons.indexOf(document.activeElement);
@@ -98,13 +105,20 @@
       else if(!e.shiftKey&&(i===buttons.length-1||i<0)){e.preventDefault();buttons[0].focus();}
     }
   });
-  document.documentElement.classList.add('sk-intro-active');intro.hidden=false;
-  video.defaultMuted=true;video.muted=true;video.playsInline=true;video.preload='auto';
-  video.poster='./intro-2027-poster.jpg';video.src='./intro-2027.mp4';
-  soundLabel();
-  // A missing/slow video must never block today's pricing and customer consultation.
-  loadTimer=setTimeout(finish,10000);watchdog=setTimeout(finish,32000);
-  start();
+  window.SKStartIntro=function(settings){
+    if(started)return;started=true;
+    var cfg=(settings&&settings.intro)||{}, today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    if(!eligible||cfg.enabled===false||(cfg.startDate&&today<cfg.startDate)||(cfg.endDate&&today>cfg.endDate)){ready();return;}
+    root.classList.add('sk-intro-active');root.classList.remove('sk-intro-pending');intro.hidden=false;
+    video.defaultMuted=true;video.muted=true;video.playsInline=true;video.preload='auto';
+    var custom=cfg.videoPath&&window.SKCloud&&window.SKCloud.media(cfg.videoPath);
+    if(!custom)video.poster='./intro-2027-poster.jpg';
+    video.src=custom||'./intro-2027.mp4';soundLabel();introEvent('intro_start');
+    loadTimer=setTimeout(function(){finish('intro_error');},10000);
+    watchdog=setTimeout(function(){finish('intro_error');},custom?180000:32000);
+    if(cfg.autoPlay!==false)start();else replay.hidden=false;
+  };
+  setTimeout(function(){window.SKStartIntro();},1800);
 })();
 </script>
 <div class="app">
@@ -142,6 +156,7 @@
 
   <div id="skInstallEntry" class="sk-install-entry" hidden><img src="./apple-touch-icon.png" alt=""><div><strong>SK 스마트 계산기</strong><small>홈 화면에서 앱처럼 바로 실행하세요.</small></div><button id="skInstallOpen" type="button">앱 설치</button></div>
   <div id="skUpdateEntry" class="sk-install-entry sk-update-entry" hidden><div><strong>새 버전이 있습니다</strong><small>계산을 마친 뒤 최신 버전으로 새로고침하세요.</small></div><button id="skUpdateReload" type="button">업데이트</button></div>
+  <img id="skAdminBanner" hidden alt="스마트 계산기 안내">
   <div class="section-head">
     <div><h2 id="listTitle">전체 제품</h2><span id="count">0개</span></div>
     <small>사진 클릭 → 제품사진 확대 / 버튼 클릭 → 공식 상세</small>
@@ -156,8 +171,9 @@
   </section>
 
   <footer class="developer-footer">
-    <span>SK 스마트 계산기 · V6.15.1</span>
+    <span>SK 스마트 계산기 · V6.16.0</span>
     <strong>개발자 : 김건일 팀장</strong>
+    <a class="sk-admin-link" href="./admin.html">관리자</a>
   </footer>
 </div>
 
@@ -300,3 +316,4 @@
 <script src="./app.js?v=6.15.0"></script>
 </body>
 </html>
+

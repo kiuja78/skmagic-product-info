@@ -1,0 +1,15 @@
+#skAdminBanner{width:100%;max-height:240px;object-fit:contain;border-radius:15px;margin:12px 0 0;display:block}
+#skAdminBanner[hidden]{display:none!important}
+.sk-admin-link{font-size:11px;color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.8}
+html.sk-intro-pending .app{visibility:hidden}
+html[data-sk-theme="custom"],html[data-sk-theme="custom"] body{background:var(--sk-background)!important;color:var(--sk-text)}
+html[data-sk-theme="custom"] .sticky-tools{background:var(--sk-background)!important}
+html[data-sk-theme="custom"] .app .card,html[data-sk-theme="custom"] .app .search,html[data-sk-theme="custom"] .app .history,html[data-sk-theme="custom"] .app .sub-filter,html[data-sk-theme="custom"] .app .month-card{background:var(--sk-card)!important;color:var(--sk-text)!important}
+html[data-sk-theme="custom"] .app :is(.card h3,.model,.brand h1,.brand p,.section-head small,.contract-summary p,.contract-summary b,.month-copy strong,.search input,.search>span){color:var(--sk-text)!important}
+html[data-sk-theme="custom"] .app .search input{background:transparent}
+html[data-sk-theme="custom"] .app .card h3{font-size:calc(14px * var(--sk-font))}
+html[data-sk-theme="custom"] .app .model{font-size:calc(14px * var(--sk-font))}
+html[data-sk-theme="custom"] .app .brand h1{font-size:calc(20px * var(--sk-font))}
+html[data-sk-theme="custom"] .app .card-actions .calc,html[data-sk-theme="custom"] .app .chip.active:not(.promo),html[data-sk-theme="custom"] .app .sub-chip.active{background:var(--sk-accent)!important;color:#fff!important}
+html[data-sk-theme="custom"][data-sk-card="compact"] .app .card{border-radius:12px;box-shadow:none}
+html[data-sk-theme="custom"][data-sk-card="square"] .app .card{border-radius:3px;box-shadow:none}
